@@ -24,9 +24,9 @@ class Product extends Model
     {
         return [
             'track_expiry' => 'boolean',
-            'is_active' => 'boolean',
             'low_stock_threshold' => 'decimal:3',
             'current_selling_price' => 'decimal:2',
+            'is_active' => 'boolean',
         ];
     }
 
@@ -41,23 +41,27 @@ class Product extends Model
     }
 
     public function stockBatches(): HasMany
-{
-    return $this->hasMany(StockBatch::class);
-}
+    {
+        return $this->hasMany(StockBatch::class);
+    }
 
-public function saleItems(): HasMany
-{
-    return $this->hasMany(SaleItem::class);
-}
+    public function saleItems(): HasMany
+    {
+        return $this->hasMany(SaleItem::class);
+    }
 
-public function purchases(): HasMany
-{
-    return $this->hasMany(PurchaseItem::class);
-}
+    public function purchaseItems(): HasMany
+    {
+        return $this->hasMany(PurchaseItem::class);
+    }
 
-public function stockMovements(): HasMany
-{
-    return $this->hasMany(StockMovement::class);
-}
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
 
+    public function priceHistories(): HasMany
+    {
+        return $this->hasMany(PriceHistory::class);
+    }
 }
