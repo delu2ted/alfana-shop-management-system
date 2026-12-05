@@ -14,10 +14,12 @@ class Product extends Model
         'barcode',
         'name',
         'description',
+        'image_path',
         'track_expiry',
         'low_stock_threshold',
         'current_selling_price',
         'is_active',
+        
     ];
 
     protected function casts(): array

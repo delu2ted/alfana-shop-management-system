@@ -11,18 +11,22 @@ class ProductUnit extends Model
         'product_id',
         'unit_name',
         'conversion_factor',
+        'selling_price',
         'is_base_unit',
         'is_purchase_unit',
         'is_sale_unit',
+        'is_active',
     ];
 
     protected function casts(): array
     {
         return [
             'conversion_factor' => 'decimal:3',
+            'selling_price' => 'decimal:2',
             'is_base_unit' => 'boolean',
             'is_purchase_unit' => 'boolean',
             'is_sale_unit' => 'boolean',
+            'is_active' => 'boolean',
         ];
     }
 

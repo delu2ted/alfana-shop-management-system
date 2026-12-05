@@ -34,8 +34,12 @@
                     <span>▣</span> Sales
                 </a>
 
+                <a href="{{ route('categories.index') }}" class="menu-link">
+                    <span>▤</span> Categories
+                </a>
+
                 <a href="#" class="menu-link">
-                    <span>▤</span> Products
+                    <span>▣</span> Products
                 </a>
 
                 <a href="#" class="menu-link">
@@ -63,7 +67,7 @@
                 <a href="{{ route('activity-logs.index') }}" class="menu-link">
                     <span>◷</span> Activity Logs
                 </a>
-                
+
                 <a href="#" class="menu-link">
                     <span>⚙</span> Settings
                 </a>
