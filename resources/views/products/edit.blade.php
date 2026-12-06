@@ -179,20 +179,33 @@
                 @endphp
 
                 @foreach($oldUnits as $index => $unit)
+                    @php
+                        $unitHasHistory = !empty($unit['id']) &&
+                            in_array($unit['id'], $usedUnitIds);
+                    @endphp
                     <div class="unit-card">
 
                         <div class="unit-card-heading">
                             <strong>Unit {{ $index + 1 }}</strong>
 
-                            <button type="button" class="remove-unit">
-                                Remove
-                            </button>
+                            @if(!$unitHasHistory)
+                                <button type="button" class="remove-unit">
+                                    Remove
+                                </button>
+                            @else
+                                <span class="status-badge active">
+                                    Historical Unit
+                                </span>
+                            @endif
                         </div>
 
+
                         <input
-                            type="hidden"
-                            name="units[{{ $index }}][id]"
-                            value="{{ $unit['id'] ?? '' }}"
+                        type="text"
+                        name="units[{{ $index }}][unit_name]"
+                        value="{{ $unit['unit_name'] }}"
+                        required
+                        @readonly($unitHasHistory)
                         >
 
                         <div class="form-grid">
@@ -218,6 +231,7 @@
                                     step="0.001"
                                     value="{{ $unit['conversion_factor'] }}"
                                     required
+                                    @readonly($unitHasHistory)
                                 >
                             </div>
 

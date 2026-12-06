@@ -9,6 +9,7 @@ class PriceHistory extends Model
 {
     protected $fillable = [
         'product_id',
+        'product_unit_id',
         'old_selling_price',
         'new_selling_price',
         'effective_date',
@@ -27,5 +28,10 @@ class PriceHistory extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function productUnit(): BelongsTo
+    {
+        return $this->belongsTo(ProductUnit::class);
     }
 }

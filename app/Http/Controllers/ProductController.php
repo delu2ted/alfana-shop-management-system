@@ -134,15 +134,36 @@ class ProductController extends Controller
     }
 
     public function edit(Product $product)
-    {
-        $product->load('units');
+{
+    $product->load('units');
 
-        $categories = Category::where('is_active', true)
-            ->orderBy('name')
-            ->get();
+    $unitIds = $product->units->pluck('id');
 
-        return view('products.edit', compact('product', 'categories'));
-    }
+    $usedUnitIds = collect()
+        ->merge(
+            DB::table('purchase_items')
+                ->whereIn('product_unit_id', $unitIds)
+                ->pluck('product_unit_id')
+        )
+        ->merge(
+            DB::table('sale_items')
+                ->whereIn('product_unit_id', $unitIds)
+                ->pluck('product_unit_id')
+        )
+        ->unique()
+        ->values()
+        ->all();
+
+    $categories = Category::where('is_active', true)
+        ->orderBy('name')
+        ->get();
+
+    return view('products.edit', compact(
+        'product',
+        'categories',
+        'usedUnitIds'
+    ));
+}
 
     public function update(UpdateProductRequest $request, Product $product)
     {
@@ -167,6 +188,71 @@ class ProductController extends Controller
                     fn ($unit) => !empty($unit['is_base_unit'])
                 );
 
+                // Verify that submitted existing units belong to this product.
+foreach ($units as $unit) {
+            $unitData = [
+                'unit_name' => $unit['unit_name'],
+                'conversion_factor' => $unit['conversion_factor'],
+                'selling_price' => $unit['selling_price'] ?? null,
+                'is_base_unit' => $unit['is_base_unit'] ?? false,
+                'is_purchase_unit' => $unit['is_purchase_unit'] ?? false,
+                'is_sale_unit' => $unit['is_sale_unit'] ?? false,
+                'is_active' => true,
+            ];
+
+            if (!empty($unit['id'])) {
+                $existingUnit = $product->units()
+                    ->whereKey($unit['id'])
+                    ->first();
+
+                if (!$existingUnit) {
+                    throw ValidationException::withMessages([
+                        'units' => 'One of the submitted units does not belong to this product.',
+                    ]);
+                }
+
+                $oldPrice = $existingUnit->selling_price;
+                $newPrice = $unitData['selling_price'];
+
+                // Record a price change for this specific unit.
+                if (
+                    $newPrice !== null &&
+                    (
+                        $oldPrice === null ||
+                        number_format((float) $oldPrice, 2, '.', '') !==
+                        number_format((float) $newPrice, 2, '.', '')
+                    )
+                ) {
+                    PriceHistory::create([
+                        'product_id' => $product->id,
+                        'product_unit_id' => $existingUnit->id,
+                        'old_selling_price' => $oldPrice,
+                        'new_selling_price' => $newPrice,
+                        'effective_date' => now()->toDateString(),
+                        'reason' => $oldPrice === null
+                            ? 'Initial unit selling price'
+                            : 'Unit selling price updated',
+                    ]);
+                }
+
+                $existingUnit->update($unitData);
+            } else {
+                $newUnit = $product->units()->create($unitData);
+
+                // Record the initial selling price of a newly created unit.
+                if ($newUnit->selling_price !== null) {
+                    PriceHistory::create([
+                        'product_id' => $product->id,
+                        'product_unit_id' => $newUnit->id,
+                        'old_selling_price' => null,
+                        'new_selling_price' => $newUnit->selling_price,
+                        'effective_date' => now()->toDateString(),
+                        'reason' => 'Initial unit selling price',
+                    ]);
+                }
+            }
+        }
+
                 $newBasePrice = $baseUnit['selling_price'] ?? 0;
                 $oldBasePrice = (float) $product->current_selling_price;
 
@@ -182,15 +268,7 @@ class ProductController extends Controller
                     'current_selling_price' => $newBasePrice,
                 ]);
 
-                if ($oldBasePrice !== (float) $newBasePrice) {
-                    PriceHistory::create([
-                        'product_id' => $product->id,
-                        'old_selling_price' => $oldBasePrice,
-                        'new_selling_price' => $newBasePrice,
-                        'effective_date' => now()->toDateString(),
-                        'reason' => 'Product selling price updated',
-                    ]);
-                }
+                
 
                 $submittedIds = collect($units)
                     ->pluck('id')
@@ -201,34 +279,6 @@ class ProductController extends Controller
                 $product->units()
                     ->whereNotIn('id', $submittedIds)
                     ->update(['is_active' => false]);
-
-                foreach ($units as $unit) {
-                    $unitData = [
-                        'unit_name' => $unit['unit_name'],
-                        'conversion_factor' => $unit['conversion_factor'],
-                        'selling_price' => $unit['selling_price'] ?? null,
-                        'is_base_unit' => $unit['is_base_unit'] ?? false,
-                        'is_purchase_unit' => $unit['is_purchase_unit'] ?? false,
-                        'is_sale_unit' => $unit['is_sale_unit'] ?? false,
-                        'is_active' => true,
-                    ];
-
-                    if (!empty($unit['id'])) {
-                        $existingUnit = $product->units()
-                            ->whereKey($unit['id'])
-                            ->first();
-
-                        if (!$existingUnit) {
-                            throw ValidationException::withMessages([
-                                'units' => 'One of the submitted units does not belong to this product.',
-                            ]);
-                        }
-
-                        $existingUnit->update($unitData);
-                    } else {
-                        $product->units()->create($unitData);
-                    }
-                }
 
                 ActivityLogger::log(
                     'product_updated',

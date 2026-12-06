@@ -64,28 +64,48 @@ class UpdateProductRequest extends FormRequest
     }
 
     public function withValidator($validator): void
-    {
-        $validator->after(function ($validator) {
-            $units = collect($this->input('units', []));
+{
+    $validator->after(function ($validator) {
+        $units = collect($this->input('units', []));
 
-            if ($units->filter(fn ($unit) => !empty($unit['is_base_unit']))->count() !== 1) {
+        if ($units->filter(
+            fn ($unit) => !empty($unit['is_base_unit'])
+        )->count() !== 1) {
+            $validator->errors()->add(
+                'units',
+                'A product must have exactly one base unit.'
+            );
+        }
+
+        if (!$units->contains(
+            fn ($unit) => !empty($unit['is_purchase_unit'])
+        )) {
+            $validator->errors()->add(
+                'units',
+                'A product must have at least one purchase unit.'
+            );
+        }
+
+        if (!$units->contains(
+            fn ($unit) => !empty($unit['is_sale_unit'])
+        )) {
+            $validator->errors()->add(
+                'units',
+                'A product must have at least one selling unit.'
+            );
+        }
+
+        foreach ($units as $index => $unit) {
+            if (
+                !empty($unit['is_base_unit']) &&
+                (float) ($unit['conversion_factor'] ?? 0) !== 1.0
+            ) {
                 $validator->errors()->add(
-                    'units',
-                    'A product must have exactly one base unit.'
+                    "units.$index.conversion_factor",
+                    'The base unit must have a conversion factor of 1.'
                 );
             }
-
-            foreach ($units as $index => $unit) {
-                if (
-                    !empty($unit['is_base_unit']) &&
-                    (float) ($unit['conversion_factor'] ?? 0) !== 1.0
-                ) {
-                    $validator->errors()->add(
-                        "units.$index.conversion_factor",
-                        'The base unit must have a conversion factor of 1.'
-                    );
-                }
-            }
-        });
-    }
+        }
+    });
+}
 }

@@ -35,8 +35,13 @@
             </a>
 
             <a href="{{ route('products.index') }}"
-               class="menu-link {{ request()->routeIs('products.*') ? 'active' : '' }}">
+                class="menu-link {{ request()->routeIs('products.*') ? 'active' : '' }}">
                 Products
+            </a>
+
+            <a href="{{ route('price-histories.index') }}"
+                class="{{ request()->routeIs('price-histories.*') ? 'active' : '' }}">
+                Price History
             </a>
 
             <a href="#" class="menu-link">
@@ -52,7 +57,7 @@
             </a>
 
             <a href="{{ route('categories.index') }}"
-               class="menu-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
+                class="menu-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
                 Categories
             </a>
 
@@ -67,7 +72,7 @@
             </a>
 
             <a href="{{ route('activity-logs.index') }}"
-               class="menu-link {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}">
+                class="menu-link {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}">
                 Activity Logs
             </a>
 

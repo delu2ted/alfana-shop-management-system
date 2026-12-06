@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PriceHistoryController;
 
 
 Route::get('/', function () {
@@ -26,6 +27,8 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('products', ProductController::class)
     ->except(['show']);
 
+    Route::get('/price-histories', [PriceHistoryController::class, 'index'])
+        ->name('price-histories.index');
 
 });
 

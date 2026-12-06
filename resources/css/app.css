@@ -1308,3 +1308,45 @@
         align-items: stretch;
     }
 }
+
+/* PRICE HISTORY */
+
+.price-increase {
+    color: #B42318;
+    font-weight: 700;
+}
+
+.price-decrease {
+    color: #16803C;
+    font-weight: 700;
+}
+
+.price-increase,
+.price-decrease {
+    white-space: nowrap;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 35px !important;
+    color: var(--text-muted);
+}
+
+.pagination-wrapper {
+    padding: 20px;
+}
+
+.table-responsive {
+    overflow-x: auto;
+}
+
+.table-responsive .data-table {
+    min-width: 950px;
+}
+
+.data-table td small {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-muted);
+}
+

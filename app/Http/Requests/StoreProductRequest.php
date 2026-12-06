@@ -48,32 +48,52 @@ class StoreProductRequest extends FormRequest
     }
 
     public function withValidator($validator): void
-    {
-        $validator->after(function ($validator) {
-            $units = $this->input('units', []);
+{
+    $validator->after(function ($validator) {
+        $units = collect($this->input('units', []));
 
-            $baseUnits = collect($units)->filter(
-                fn ($unit) => !empty($unit['is_base_unit'])
+        // Exactly one base unit.
+        if ($units->filter(
+            fn ($unit) => !empty($unit['is_base_unit'])
+        )->count() !== 1) {
+            $validator->errors()->add(
+                'units',
+                'A product must have exactly one base unit.'
             );
+        }
 
-            if ($baseUnits->count() !== 1) {
+        // At least one purchase unit.
+        if (!$units->contains(
+            fn ($unit) => !empty($unit['is_purchase_unit'])
+        )) {
+            $validator->errors()->add(
+                'units',
+                'A product must have at least one purchase unit.'
+            );
+        }
+
+        // At least one selling unit.
+        if (!$units->contains(
+            fn ($unit) => !empty($unit['is_sale_unit'])
+        )) {
+            $validator->errors()->add(
+                'units',
+                'A product must have at least one selling unit.'
+            );
+        }
+
+        // Base unit conversion factor must equal 1.
+        foreach ($units as $index => $unit) {
+            if (
+                !empty($unit['is_base_unit']) &&
+                (float) ($unit['conversion_factor'] ?? 0) !== 1.0
+            ) {
                 $validator->errors()->add(
-                    'units',
-                    'A product must have exactly one base unit.'
+                    "units.$index.conversion_factor",
+                    'The base unit must have a conversion factor of 1.'
                 );
             }
-
-            foreach ($units as $index => $unit) {
-                if (
-                    !empty($unit['is_base_unit']) &&
-                    (float) ($unit['conversion_factor'] ?? 0) !== 1.0
-                ) {
-                    $validator->errors()->add(
-                        "units.$index.conversion_factor",
-                        'The base unit must have a conversion factor of 1.'
-                    );
-                }
-            }
-        });
-    }
+        }
+    });
+}
 }
