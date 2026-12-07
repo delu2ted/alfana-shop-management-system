@@ -39,3 +39,6 @@ dist/**
 build/**
 *.swp
 *.swo
+
+# Generated IDE language server files
+/storage/framework/lsp-*.php
