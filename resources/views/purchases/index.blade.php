@@ -50,11 +50,11 @@
 </div>
 
 {{-- Search and filters --}}
-<div class="table-card">
+<div class="table-card purchase-history-card">
 
     <form method="GET"
-          action="{{ route('purchases.index') }}"
-          class="purchase-filter-form">
+        action="{{ route('purchases.index') }}"
+        class="purchase-filter-form">
 
         <input
             type="text"
@@ -91,7 +91,7 @@
     {{-- Purchase table --}}
     <div class="table-responsive">
 
-        <table class="data-table">
+        <table class="data-table purchase-history-table">
 
             <thead>
                 <tr>
@@ -119,7 +119,7 @@
 
                     <tr>
 
-                        <td>
+                        <td class="purchase-number-cell">
                             <strong>{{ $purchase->purchase_number }}</strong>
                         </td>
 
@@ -169,7 +169,7 @@
 
                         <td>
                             <a href="{{ route('purchases.show', $purchase) }}"
-                               class="edit-button">
+                                class="edit-button">
                                 View
                             </a>
                         </td>
