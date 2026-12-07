@@ -1,11 +1,14 @@
 @extends('layouts.app')
+
 @section('title', 'Products | Alfana')
 @section('page_title', 'Products')
 @section('page_subtitle', 'Manage your shop products, prices and stock information.')
 
 @section('content')
-<div class="page-container">
 
+<div class="page-container product-page">
+
+    {{-- PAGE HEADING --}}
     <div class="page-heading">
         <div>
             <h1>Products</h1>
@@ -23,71 +26,112 @@
         </div>
     @endif
 
-    <div class="category-summary">
-        <div class="summary-card">
+    {{-- SUMMARY CARDS --}}
+    <div class="product-summary-grid">
+
+        <div class="product-summary-card">
             <span>Total Products</span>
             <strong>{{ $totalProducts }}</strong>
         </div>
 
-        <div class="summary-card">
+        <div class="product-summary-card">
             <span>Active Products</span>
             <strong>{{ $activeProducts }}</strong>
         </div>
 
-        <div class="summary-card">
+        <div class="product-summary-card">
             <span>Inactive Products</span>
             <strong>{{ $inactiveProducts }}</strong>
         </div>
+
     </div>
 
-    <div class="filter-card">
-        <form method="GET" action="{{ route('products.index') }}" class="filter-form">
+    {{-- SEARCH AND FILTERS --}}
+    <div class="product-filter-card">
 
-            <input
-                type="text"
-                name="search"
-                placeholder="Search product, SKU or barcode..."
-                value="{{ request('search') }}"
-            >
+        <form method="GET"
+              action="{{ route('products.index') }}"
+              class="product-filter-form">
 
-            <select name="category_id">
-                <option value="">All Categories</option>
+            <div class="product-search-field">
+                <label for="product-search">Search Products</label>
 
-                @foreach($categories as $category)
-                    <option
-                        value="{{ $category->id }}"
-                        @selected(request('category_id') == $category->id)
-                    >
-                        {{ $category->name }}
+                <input
+                    type="text"
+                    id="product-search"
+                    name="search"
+                    placeholder="Search product, SKU or barcode..."
+                    value="{{ request('search') }}"
+                >
+            </div>
+
+            <div>
+                <label for="category-filter">Category</label>
+
+                <select name="category_id" id="category-filter">
+                    <option value="">All Categories</option>
+
+                    @foreach($categories as $category)
+                        <option
+                            value="{{ $category->id }}"
+                            @selected(request('category_id') == $category->id)
+                        >
+                            {{ $category->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label for="status-filter">Status</label>
+
+                <select name="status" id="status-filter">
+                    <option value="">All Statuses</option>
+
+                    <option value="active"
+                        @selected(request('status') === 'active')>
+                        Active
                     </option>
-                @endforeach
-            </select>
 
-            <select name="status">
-                <option value="">All Statuses</option>
-                <option value="active" @selected(request('status') === 'active')>
-                    Active
-                </option>
-                <option value="inactive" @selected(request('status') === 'inactive')>
-                    Inactive
-                </option>
-            </select>
+                    <option value="inactive"
+                        @selected(request('status') === 'inactive')>
+                        Inactive
+                    </option>
+                </select>
+            </div>
 
-            <button type="submit" class="primary-button">
-                Search
-            </button>
+            <div class="product-filter-actions">
 
-            <a href="{{ route('products.index') }}"
-                class="{{ request()->routeIs('products.*') ? 'active' : '' }}">
-                    Products
-            </a>
-            
+                <button type="submit" class="primary-button">
+                    Search
+                </button>
+
+                <a href="{{ route('products.index') }}" class="reset-button">
+                    Reset
+                </a>
+
+            </div>
+
         </form>
+
     </div>
 
-    <div class="table-card">
+    {{-- PRODUCT TABLE --}}
+    <div class="product-table-card">
+
+        <div class="product-table-heading">
+            <div>
+                <h3>All Products</h3>
+                <p>Manage your shop inventory and product information.</p>
+            </div>
+
+            <span>{{ $products->total() }} records</span>
+        </div>
+
         <div class="table-responsive">
-            <table class="data-table">
+
+            <table class="product-data-table">
+
                 <thead>
                     <tr>
                         <th>Product</th>
@@ -102,15 +146,19 @@
                 </thead>
 
                 <tbody>
+
                     @forelse($products as $product)
+
                         @php
                             $stock = (float) ($product->available_stock ?? 0);
                             $threshold = (float) $product->low_stock_threshold;
                         @endphp
 
                         <tr>
+
                             <td>
                                 <div class="product-table-info">
+
                                     @if($product->image_path)
                                         <img
                                             src="{{ asset('storage/' . $product->image_path) }}"
@@ -124,26 +172,39 @@
                                     @endif
 
                                     <strong>{{ $product->name }}</strong>
+
                                 </div>
                             </td>
 
                             <td>{{ $product->sku ?: '—' }}</td>
 
-                            <td>{{ $product->category?->name ?? 'Uncategorised' }}</td>
+                            <td>
+                                {{ $product->category?->name ?? 'Uncategorised' }}
+                            </td>
 
                             <td>
                                 RWF {{ number_format($product->current_selling_price) }}
                             </td>
 
                             <td>
+
                                 <span class="stock-badge
-                                    {{ $stock <= 0 ? 'stock-empty' : ($stock <= $threshold ? 'stock-low' : 'stock-normal') }}">
-                                    {{ number_format($stock, 3) }}
+                                    {{ $stock <= 0
+                                        ? 'stock-empty'
+                                        : ($stock <= $threshold ? 'stock-low' : 'stock-normal') }}">
+
+                                    {{ number_format($stock, 0) }}
+
                                 </span>
+
                             </td>
 
                             <td>
-                                {{ $product->track_expiry ? 'Tracked' : 'Not tracked' }}
+                                @if($product->track_expiry)
+                                    <span class="tracking-enabled">Tracked</span>
+                                @else
+                                    <span class="tracking-disabled">Not tracked</span>
+                                @endif
                             </td>
 
                             <td>
@@ -153,12 +214,15 @@
                             </td>
 
                             <td>
+
                                 <div class="table-actions">
+
                                     <a href="{{ route('products.edit', $product) }}">
                                         Edit
                                     </a>
 
                                     @if($product->is_active)
+
                                         <form
                                             method="POST"
                                             action="{{ route('products.destroy', $product) }}"
@@ -170,26 +234,40 @@
                                             <button type="submit" class="danger-link">
                                                 Deactivate
                                             </button>
+
                                         </form>
+
                                     @endif
+
                                 </div>
+
                             </td>
+
                         </tr>
+
                     @empty
+
                         <tr>
                             <td colspan="8" class="empty-table">
-                                No products found.
+                                <p>No products found.</p>
+                                <small>Your products will appear here once added.</small>
                             </td>
                         </tr>
+
                     @endforelse
+
                 </tbody>
+
             </table>
+
         </div>
 
         <div class="pagination-wrapper">
             {{ $products->links() }}
         </div>
+
     </div>
 
 </div>
+
 @endsection

@@ -1,10 +1,12 @@
 @extends('layouts.app')
-@section('title', 'Products | Alfana')
-@section('page_title', 'Products')
-@section('page_subtitle', 'Manage your shop products, prices and stock information.')
+
+@section('title', 'Edit Product | Alfana')
+@section('page_title', 'Edit Product')
+@section('page_subtitle', 'Update product information, units and pricing.')
+
 
 @section('content')
-<div class="page-container">
+<div class="page-container product-form-page">
 
     <div class="page-heading">
         <div>
@@ -69,24 +71,6 @@
                     </select>
                 </div>
 
-                <div class="form-group">
-                    <label>SKU</label>
-                    <input
-                        type="text"
-                        name="sku"
-                        value="{{ old('sku', $product->sku) }}"
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label>Barcode</label>
-                    <input
-                        type="text"
-                        name="barcode"
-                        value="{{ old('barcode', $product->barcode) }}"
-                    >
-                </div>
-
                 <div class="form-group full-width">
                     <label>Description</label>
                     <textarea name="description" rows="3">{{ old('description', $product->description) }}</textarea>
@@ -128,9 +112,10 @@
                     <input
                         type="number"
                         name="low_stock_threshold"
+                        id="low_stock_threshold"
+                        value="{{ old('low_stock_threshold', $product->low_stock_threshold ?? 0) }}"
                         min="0"
-                        step="0.001"
-                        value="{{ old('low_stock_threshold', $product->low_stock_threshold) }}"
+                        step="1"
                         required
                     >
                 </div>

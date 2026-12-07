@@ -11,6 +11,10 @@ class Purchase extends Model
     protected $fillable = [
         'purchase_number',
         'supplier_id',
+        'wholesaler_name',
+        'receipt_number',
+        'receipt_amount',
+        'actual_amount_paid',
         'purchase_date',
         'total_amount',
         'payment_method',
@@ -22,6 +26,8 @@ class Purchase extends Model
         return [
             'purchase_date' => 'date',
             'total_amount' => 'decimal:2',
+            'receipt_amount' => 'decimal:2',
+            'actual_amount_paid' => 'decimal:2',
         ];
     }
 
@@ -33,5 +39,10 @@ class Purchase extends Model
     public function items(): HasMany
     {
         return $this->hasMany(PurchaseItem::class);
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(PurchaseAttachment::class);
     }
 }

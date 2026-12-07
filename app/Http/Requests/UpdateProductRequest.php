@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateProductRequest extends FormRequest
 {
@@ -21,20 +20,6 @@ class UpdateProductRequest extends FormRequest
 
             'name' => ['required', 'string', 'max:255'],
 
-            'sku' => [
-                'nullable',
-                'string',
-                'max:100',
-                Rule::unique('products', 'sku')->ignore($product),
-            ],
-
-            'barcode' => [
-                'nullable',
-                'string',
-                'max:100',
-                Rule::unique('products', 'barcode')->ignore($product),
-            ],
-
             'description' => ['nullable', 'string', 'max:2000'],
 
             'image' => ['nullable', 'image', 'max:2048'],
@@ -43,7 +28,7 @@ class UpdateProductRequest extends FormRequest
 
             'track_expiry' => ['nullable', 'boolean'],
 
-            'low_stock_threshold' => ['required', 'numeric', 'min:0'],
+            'low_stock_threshold' => ['required', 'integer', 'min:0'],
 
             'units' => ['required', 'array', 'min:1'],
 

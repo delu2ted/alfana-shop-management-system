@@ -26,7 +26,7 @@
             <p class="menu-heading">MAIN MENU</p>
 
             <a href="{{ route('dashboard') }}"
-               class="menu-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                class="menu-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                 Dashboard
             </a>
 
@@ -40,7 +40,7 @@
             </a>
 
             <a href="{{ route('price-histories.index') }}"
-                class="{{ request()->routeIs('price-histories.*') ? 'active' : '' }}">
+                class="menu-link {{ request()->routeIs('price-histories.*') ? 'active' : '' }}">
                 Price History
             </a>
 
@@ -48,7 +48,8 @@
                 Inventory
             </a>
 
-            <a href="#" class="menu-link">
+            <a href="{{ route('purchases.index') }}"
+                class="menu-link {{ request()->routeIs('purchases.*') ? 'active' : '' }}">
                 Purchases
             </a>
 
@@ -60,6 +61,7 @@
                 class="menu-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
                 Categories
             </a>
+
 
             <p class="menu-heading">MANAGEMENT</p>
 

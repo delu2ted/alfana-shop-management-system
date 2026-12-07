@@ -19,17 +19,13 @@ class StoreProductRequest extends FormRequest
 
             'name' => ['required', 'string', 'max:255'],
 
-            'sku' => ['nullable', 'string', 'max:100', 'unique:products,sku'],
-
-            'barcode' => ['nullable', 'string', 'max:100', 'unique:products,barcode'],
-
             'description' => ['nullable', 'string', 'max:2000'],
 
             'image' => ['nullable', 'image', 'max:2048'],
 
             'track_expiry' => ['nullable', 'boolean'],
 
-            'low_stock_threshold' => ['required', 'numeric', 'min:0'],
+            'low_stock_threshold' => ['required', 'integer', 'min:0'],
 
             'units' => ['required', 'array', 'min:1'],
 

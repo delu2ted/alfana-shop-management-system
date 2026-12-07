@@ -5,6 +5,9 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PriceHistoryController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\PurchaseController;
+
 
 
 Route::get('/', function () {
@@ -30,5 +33,26 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/price-histories', [PriceHistoryController::class, 'index'])
         ->name('price-histories.index');
 
+    Route::resource('suppliers', SupplierController::class)
+    ->except(['show']);
+
+
+    Route::get('/purchases', [PurchaseController::class, 'index'])
+        ->name('purchases.index');
+
+    Route::get('/purchases/create', [PurchaseController::class, 'create'])
+        ->name('purchases.create');
+
+    Route::post('/purchases', [PurchaseController::class, 'store'])
+        ->name('purchases.store');
+
+    Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])
+        ->name('purchases.show');
+
+    Route::get(
+        '/purchases/{purchase}/attachments/{attachment}',
+        [PurchaseController::class, 'downloadAttachment']
+        )->name('purchases.attachments.download');
+        
 });
 

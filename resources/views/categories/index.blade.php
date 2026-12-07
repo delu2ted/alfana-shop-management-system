@@ -1,114 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
+@extends('layouts.app')
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+@section('title', 'Categories | Alfana')
 
-    <title>Categories | Alfana</title>
+@section('page_title', 'Categories')
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
+@section('page_subtitle', 'Organise your shop products')
 
-<body class="dashboard-page">
-
-<div class="dashboard-layout">
-
-    <aside class="sidebar">
-
-        <div class="sidebar-brand">
-            <h2>ALFANA</h2>
-            <p>Shop Management</p>
-        </div>
-
-        <div class="sidebar-menu">
-
-            <p class="menu-heading">MAIN MENU</p>
-
-            <a href="{{ route('dashboard') }}" class="menu-link">
-                <span>▦</span> Dashboard
-            </a>
-
-            <a href="#" class="menu-link">
-                <span>▣</span> Sales
-            </a>
-
-            <a href="#" class="menu-link">
-                <span>▤</span> Products
-            </a>
-
-            <a href="#" class="menu-link">
-                <span>▧</span> Inventory
-            </a>
-
-            <a href="#" class="menu-link">
-                <span>▣</span> Purchases
-            </a>
-
-            <a href="#" class="menu-link">
-                <span>♙</span> Customers
-            </a>
-
-            <p class="menu-heading">MANAGEMENT</p>
-
-            <a href="#" class="menu-link">
-                <span>▤</span> Expenses
-            </a>
-
-            <a href="#" class="menu-link">
-                <span>▥</span> Reports
-            </a>
-
-            <a href="{{ route('activity-logs.index') }}" class="menu-link">
-                <span>◷</span> Activity Logs
-            </a>
-
-            <a href="#" class="menu-link">
-                <span>⚙</span> Settings
-            </a>
-
-        </div>
-
-        <div class="sidebar-bottom">
-
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="logout-button">
-                    ⇥ Sign Out
-                </button>
-            </form>
-
-        </div>
-
-    </aside>
-
-
-    <main class="main-content">
-
-        <header class="topbar">
-
-            <div>
-                <h3>Categories</h3>
-                <p>Organise your shop products</p>
-            </div>
-
-            <div class="user-profile">
-
-                <div class="user-avatar">
-                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                </div>
-
-                <div>
-                    <strong>{{ auth()->user()->name }}</strong>
-                    <small>Administrator</small>
-                </div>
-
-            </div>
-
-        </header>
-
-
-        <section class="dashboard-content">
+@section('content')
 
             <div class="page-heading">
 
@@ -329,16 +227,6 @@
 
             </div>
 
-        </section>
+@endsection
 
 
-        <footer class="dashboard-footer">
-            © {{ date('Y') }} Alfana Shop Management System
-        </footer>
-
-    </main>
-
-</div>
-
-</body>
-</html>

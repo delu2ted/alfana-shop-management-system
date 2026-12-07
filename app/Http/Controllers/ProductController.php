@@ -91,8 +91,7 @@ class ProductController extends Controller
 
                 $product = Product::create([
                     'category_id' => $data['category_id'] ?? null,
-                    'sku' => $data['sku'] ?? null,
-                    'barcode' => $data['barcode'] ?? null,
+                    'sku' => null,
                     'name' => $data['name'],
                     'description' => $data['description'] ?? null,
                     'image_path' => $imagePath,
@@ -100,6 +99,10 @@ class ProductController extends Controller
                     'low_stock_threshold' => $data['low_stock_threshold'],
                     'current_selling_price' => $basePrice,
                     'is_active' => true,
+                ]);
+                // Generate a unique SKU using the product ID.
+                $product->update([
+                    'sku' => 'ALF-' . str_pad($product->id, 4, '0', STR_PAD_LEFT),
                 ]);
 
                 foreach ($units as $unit) {
@@ -258,8 +261,6 @@ foreach ($units as $unit) {
 
                 $product->update([
                     'category_id' => $data['category_id'] ?? null,
-                    'sku' => $data['sku'] ?? null,
-                    'barcode' => $data['barcode'] ?? null,
                     'name' => $data['name'],
                     'description' => $data['description'] ?? null,
                     'image_path' => $newImagePath,

@@ -1,10 +1,12 @@
 @extends('layouts.app')
-@section('title', 'Products | Alfana')
-@section('page_title', 'Products')
-@section('page_subtitle', 'Manage your shop products, prices and stock information.')
+
+@section('title', 'Add Product | Alfana')
+@section('page_title', 'Add Product')
+@section('page_subtitle', 'Register a new product in your inventory.')
+
 
 @section('content')
-<div class="page-container">
+<div class="page-container product-form-page">
 
     <div class="page-heading">
         <div>
@@ -68,24 +70,6 @@
                     </select>
                 </div>
 
-                <div class="form-group">
-                    <label>SKU</label>
-                    <input
-                        type="text"
-                        name="sku"
-                        value="{{ old('sku') }}"
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label>Barcode</label>
-                    <input
-                        type="text"
-                        name="barcode"
-                        value="{{ old('barcode') }}"
-                    >
-                </div>
-
                 <div class="form-group full-width">
                     <label>Description</label>
                     <textarea name="description" rows="3">{{ old('description') }}</textarea>
@@ -107,9 +91,10 @@
                     <input
                         type="number"
                         name="low_stock_threshold"
+                        id="low_stock_threshold"
+                        value="{{ old('low_stock_threshold', $product->low_stock_threshold ?? 0) }}"
                         min="0"
-                        step="0.001"
-                        value="{{ old('low_stock_threshold', 0) }}"
+                        step="1"
                         required
                     >
                     <small>Minimum stock quantity before an alert is displayed.</small>

@@ -45,8 +45,6 @@ class ProductTest extends TestCase
             ->post(route('products.store'), [
                 'category_id' => $category->id,
                 'name' => 'Mineral Water',
-                'sku' => 'WAT001',
-                'barcode' => '123456789',
                 'low_stock_threshold' => 10,
                 'units' => [
                     [
@@ -69,11 +67,18 @@ class ProductTest extends TestCase
 
         $this->assertDatabaseHas('products', [
             'name' => 'Mineral Water',
-            'sku' => 'WAT001',
             'current_selling_price' => 500,
         ]);
 
-        $product = Product::where('sku', 'WAT001')->firstOrFail();
+        $product = \App\Models\Product::where('name', 'Mineral Water')
+            ->firstOrFail();
+
+        $this->assertMatchesRegularExpression(
+            '/^ALF-\d{4,}$/',
+            $product->sku
+        );
+
+        $product = Product::where('name', 'Mineral Water')->firstOrFail();
 
         $this->assertDatabaseHas('product_units', [
             'product_id' => $product->id,

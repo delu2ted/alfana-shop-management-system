@@ -1,23 +1,19 @@
-<!DOCTYPE html>
-<html lang="en">
+@extends('layouts.app')
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+@section('title', 'Edit Category | Alfana')
 
-    <title>Edit Category | Alfana</title>
+@section('page_title', 'Edit Category')
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
+@section('page_subtitle', 'Update your product category information.')
 
-<body class="dashboard-page">
+@section('content')
 
 <div class="form-page-container">
 
     <div class="form-page-header">
 
         <a href="{{ route('categories.index') }}" class="back-link">
-            ← Back to Categories
+            &larr; Back to Categories
         </a>
 
         <h1>Edit Category</h1>
@@ -26,14 +22,12 @@
 
     </div>
 
-
     <div class="management-form-card">
 
         <form method="POST" action="{{ route('categories.update', $category) }}">
 
             @csrf
             @method('PUT')
-
 
             <div class="management-form-group">
 
@@ -53,7 +47,6 @@
 
             </div>
 
-
             <div class="management-form-group">
 
                 <label for="description">Description</label>
@@ -69,7 +62,6 @@
                 @enderror
 
             </div>
-
 
             <div class="form-actions">
 
@@ -89,5 +81,4 @@
 
 </div>
 
-</body>
-</html>
+@endsection
