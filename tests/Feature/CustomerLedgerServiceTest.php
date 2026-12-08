@@ -146,5 +146,26 @@ class CustomerLedgerServiceTest extends TestCase
         );
     }
 
-    
+    public function test_customer_can_have_negative_balance(): void
+    {
+        $payment = Payment::create([
+            'customer_id' => $this->customer->id,
+            'payment_type' => 'deposit',
+            'payment_method' => 'cash',
+            'amount' => 70000,
+            'paid_at' => now(),
+        ]);
+
+        DB::transaction(
+            fn () => $this->ledgerService->recordDeposit(
+                $this->customer,
+                $payment
+            )
+        );
+
+        $this->assertEquals(
+            -20000,
+            $this->ledgerService->getBalance($this->customer)
+        );
+    }
 }
