@@ -409,58 +409,61 @@ class InventoryController extends Controller
     }
 
     public function showBatch(StockBatch $batch)
-{
-    $batch->load([
-        'product.category',
-        'purchaseItem.purchase.supplier',
-        'movements' => function ($query) {
-            $query->orderByDesc('movement_date');
-        },
-        'saleItemAllocations.saleItem.sale.customer',
-    ]);
+    {
+        $batch->load([
+            'product.category',
+            'purchaseItem.purchase.supplier',
+            'movements' => function ($query) {
+                $query->orderByDesc('movement_date');
+            },
+            'saleItemAllocations.saleItem.sale.customer',
+        ]);
 
-    // Quantity calculations
-    $initialQuantity = (float) $batch->initial_quantity;
-    $remainingQuantity = (float) $batch->remaining_quantity;
+        // Quantity calculations
+        $initialQuantity = (float) $batch->initial_quantity;
+        $remainingQuantity = (float) $batch->remaining_quantity;
 
-    $consumedQuantity = max(
-        0,
-        $initialQuantity - $remainingQuantity
-    );
+        $consumedQuantity = max(
+            0,
+            $initialQuantity - $remainingQuantity
+        );
 
-    // Stock valuation
-    $unitCost = (float) $batch->unit_cost;
+        // Stock valuation
+        $unitCost = (float) $batch->unit_cost;
 
-    $initialValue = $initialQuantity * $unitCost;
-    $remainingValue = $remainingQuantity * $unitCost;
-    $consumedValue = $consumedQuantity * $unitCost;
+        $initialValue = $initialQuantity * $unitCost;
+        $remainingValue = $remainingQuantity * $unitCost;
+        $consumedValue = $consumedQuantity * $unitCost;
 
-    // Sales allocation summary
-    $totalSoldQuantity = $batch->saleItemAllocations->sum(
-        fn ($allocation) => (float) $allocation->quantity
-    );
+        // Sales allocation summary
+        $totalSoldQuantity = $batch->saleItemAllocations->sum(
+            fn ($allocation) => (float) $allocation->quantity
+        );
 
-    $totalSalesCost = $batch->saleItemAllocations->sum(
-        fn ($allocation) => (float) $allocation->total_cost
-    );
+        $totalSalesCost = $batch->saleItemAllocations->sum(
+            fn ($allocation) => (float) $allocation->total_cost
+        );
 
-    // Actual recorded stock movements
-    $totalMovementQuantity = $batch->movements->sum(
-        fn ($movement) => (float) $movement->quantity
-    );
+        // Actual recorded stock movements
+        $totalMovementQuantity = $batch->movements->sum(
+            fn ($movement) => (float) $movement->quantity
+        );
 
-    return view('inventory.batch-details', compact(
-        'batch',
-        'initialQuantity',
-        'remainingQuantity',
-        'consumedQuantity',
-        'unitCost',
-        'initialValue',
-        'remainingValue',
-        'consumedValue',
-        'totalSoldQuantity',
-        'totalSalesCost',
-        'totalMovementQuantity'
-    ));
-}
+        return view('inventory.batch-details', compact(
+            'batch',
+            'initialQuantity',
+            'remainingQuantity',
+            'consumedQuantity',
+            'unitCost',
+            'initialValue',
+            'remainingValue',
+            'consumedValue',
+            'totalSoldQuantity',
+            'totalSalesCost',
+            'totalMovementQuantity'
+        ));
+    }
+
+
+    
 }
