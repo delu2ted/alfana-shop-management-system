@@ -406,5 +406,4 @@ class InventoryController extends Controller
                 'statistics'
             ));
         }
-    }
 }
