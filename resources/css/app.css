@@ -3024,3 +3024,58 @@
     }
 }
 
+/* INVENTORY TABLE */
+
+.inventory-table-panel .table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.inventory-table-panel .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+.inventory-table-panel .data-table th {
+    background: var(--blush);
+    color: var(--burgundy-dark);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.inventory-table-panel .data-table td {
+    padding: 15px 18px;
+    font-size: 13px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+
+.inventory-table-panel .data-table tbody tr:hover {
+    background: var(--blush);
+}
+
+.inventory-table-panel .data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.inventory-table-panel .data-table td strong {
+    display: block;
+    color: var(--burgundy-dark);
+    margin-bottom: 4px;
+}
+
+.inventory-table-panel .data-table td small {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.inventory-table-panel .empty-state {
+    padding: 45px 20px;
+}
