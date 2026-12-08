@@ -8,7 +8,7 @@
 
 @section('content')
 
-<div class="inventory-page">
+<div class="batch-management-page">
 
     {{-- Statistics --}}
     <div class="inventory-summary-grid">

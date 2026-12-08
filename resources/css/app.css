@@ -3365,6 +3365,15 @@
     color: #666666;
 }
 
+.inventory-page .inventory-table th:nth-child(1) { width: 13%; }
+.inventory-page .inventory-table th:nth-child(2) { width: 11%; }
+.inventory-page .inventory-table th:nth-child(3) { width: 20%; }
+.inventory-page .inventory-table th:nth-child(4) { width: 11%; }
+.inventory-page .inventory-table th:nth-child(5) { width: 10%; }
+.inventory-page .inventory-table th:nth-child(6) { width: 9%; }
+.inventory-page .inventory-table th:nth-child(7) { width: 10%; }
+.inventory-page .inventory-table th:nth-child(8) { width: 9%; }
+.inventory-page .inventory-table th:nth-child(9) { width: 7%; }
 
 /* Pagination */
 
