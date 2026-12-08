@@ -110,4 +110,41 @@ class CustomerLedgerServiceTest extends TestCase
             $this->ledgerService->getBalance($this->customer)
         );
     }
+
+    public function test_sale_payment_creates_credit_entry(): void
+    {
+        $payment = Payment::create([
+            'sale_id' => $this->sale->id,
+            'customer_id' => $this->customer->id,
+            'payment_type' => 'sale_payment',
+            'payment_method' => 'momo',
+            'amount' => 20000,
+            'paid_at' => now(),
+            'reference' => 'MOMO-001',
+        ]);
+
+        $entry = DB::transaction(
+            fn () => $this->ledgerService->recordSalePayment(
+                $this->customer,
+                $payment
+            )
+        );
+
+        $this->assertDatabaseHas('customer_ledger_entries', [
+            'id' => $entry->id,
+            'customer_id' => $this->customer->id,
+            'sale_id' => $this->sale->id,
+            'payment_id' => $payment->id,
+            'entry_type' => 'payment',
+            'debit' => 0,
+            'credit' => 20000,
+        ]);
+
+        $this->assertEquals(
+            30000,
+            $this->ledgerService->getBalance($this->customer)
+        );
+    }
+
+    
 }
