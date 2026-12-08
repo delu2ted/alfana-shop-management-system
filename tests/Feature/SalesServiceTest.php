@@ -437,61 +437,61 @@ public function test_negative_selling_price_is_rejected(): void
     }
 
     public function test_sale_can_be_created_and_stock_is_deducted(): void
-{
-    // Arrange: create 10 pieces of available stock.
-    $batch = $this->createBatch(10, 300);
+    {
+        // Arrange: create 10 pieces of available stock.
+        $batch = $this->createBatch(10, 300);
 
-    // Act: sell 2 pieces.
-    $sale = $this->salesService->createSale([
-        'items' => [
-            [
-                'product_id' => $this->product->id,
-                'product_unit_id' => $this->pieceUnit->id,
-                'quantity' => 2,
+        // Act: sell 2 pieces.
+        $sale = $this->salesService->createSale([
+            'items' => [
+                [
+                    'product_id' => $this->product->id,
+                    'product_unit_id' => $this->pieceUnit->id,
+                    'quantity' => 2,
+                ],
             ],
-        ],
-        'discount' => 0,
-    ]);
+            'discount' => 0,
+        ]);
 
-    // Assert: sale details.
-    $this->assertDatabaseHas('sales', [
-        'id' => $sale->id,
-        'customer_id' => null,
-        'created_by' => $this->user->id,
-        'subtotal' => 1000,
-        'discount' => 0,
-        'total_amount' => 1000,
-        'status' => 'completed',
-    ]);
+        // Assert: sale details.
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'customer_id' => null,
+            'created_by' => $this->user->id,
+            'subtotal' => 1000,
+            'discount' => 0,
+            'total_amount' => 1000,
+            'status' => 'completed',
+        ]);
 
-    $this->assertStringStartsWith('SALE-', $sale->sale_number);
+        $this->assertStringStartsWith('SALE-', $sale->sale_number);
 
-    // Assert: sale item details.
-    $this->assertDatabaseHas('sale_items', [
-        'sale_id' => $sale->id,
-        'product_id' => $this->product->id,
-        'product_unit_id' => $this->pieceUnit->id,
-        'quantity' => 2,
-        'base_quantity' => 2,
-        'unit_selling_price' => 500,
-        'total_price' => 1000,
-    ]);
+        // Assert: sale item details.
+        $this->assertDatabaseHas('sale_items', [
+            'sale_id' => $sale->id,
+            'product_id' => $this->product->id,
+            'product_unit_id' => $this->pieceUnit->id,
+            'quantity' => 2,
+            'base_quantity' => 2,
+            'unit_selling_price' => 500,
+            'total_price' => 1000,
+        ]);
 
-    // Assert: stock was deducted.
-    $this->assertDatabaseHas('stock_batches', [
-        'id' => $batch->id,
-        'remaining_quantity' => 8,
-    ]);
+        // Assert: stock was deducted.
+        $this->assertDatabaseHas('stock_batches', [
+            'id' => $batch->id,
+            'remaining_quantity' => 8,
+        ]);
 
-    // Assert: stock allocation was recorded.
-    $this->assertDatabaseHas('sale_item_batch_allocations', [
-        'stock_batch_id' => $batch->id,
-        'quantity' => 2,
-        'unit_cost' => 300,
-        'total_cost' => 600,
-    ]);
+        // Assert: stock allocation was recorded.
+        $this->assertDatabaseHas('sale_item_batch_allocations', [
+            'stock_batch_id' => $batch->id,
+            'quantity' => 2,
+            'unit_cost' => 300,
+            'total_cost' => 600,
+        ]);
 
-    // Assert: sale belongs to the authenticated cashier.
-    $this->assertEquals($this->user->id, $sale->creator->id);
-}
+        // Assert: sale belongs to the authenticated cashier.
+        $this->assertEquals($this->user->id, $sale->creator->id);
+    }
 }
