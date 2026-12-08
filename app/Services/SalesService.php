@@ -14,6 +14,118 @@ use Illuminate\Validation\ValidationException;
 
 class SalesService
 {
+    public function __construct(
+    private StockAllocationService $stockAllocationService
+) {
+}
+
+public function createSale(array $data): Sale
+{
+    return DB::transaction(function () use ($data) {
+
+        // Validate and retrieve customer, if provided.
+        $customer = null;
+        $customerId = $data['customer_id'] ?? null;
+
+        if ($customerId !== null && $customerId !== '') {
+            if (!$this->isValidId($customerId)) {
+                throw ValidationException::withMessages([
+                    'customer_id' => 'Please select a valid customer.',
+                ]);
+            }
+
+            $customer = Customer::query()
+                ->whereKey($customerId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$customer || !$customer->is_active) {
+                throw ValidationException::withMessages([
+                    'customer_id' => 'The selected customer is unavailable.',
+                ]);
+            }
+        }
+
+        // Prepare and validate sale items.
+        $items = $this->prepareItems($data['items'] ?? []);
+
+        // Calculate subtotal.
+        $subtotal = round(
+            array_sum(array_column($items, 'total_price')),
+            2
+        );
+
+        // Validate discount.
+        $discountInput = $data['discount'] ?? 0;
+
+        if (
+            !is_numeric($discountInput) ||
+            !is_finite((float) $discountInput) ||
+            (float) $discountInput < 0
+        ) {
+            throw ValidationException::withMessages([
+                'discount' => 'Discount must be a valid amount of zero or greater.',
+            ]);
+        }
+
+        $discount = round((float) $discountInput, 2);
+
+        if ($discount > $subtotal) {
+            throw ValidationException::withMessages([
+                'discount' => 'Discount cannot exceed the sale subtotal.',
+            ]);
+        }
+
+        $totalAmount = round($subtotal - $discount, 2);
+
+        // Generate a unique sale number.
+        $saleNumber = 'SALE-' . now()->format('Ymd') . '-' .
+            strtoupper((string) Str::ulid());
+
+        // Create the sale.
+        $sale = Sale::create([
+            'sale_number' => $saleNumber,
+            'customer_id' => $customer?->id,
+            'created_by' => auth()->id(),
+            'sold_at' => now(),
+            'subtotal' => $subtotal,
+            'discount' => $discount,
+            'total_amount' => $totalAmount,
+            'status' => 'completed',
+            'notes' => $data['notes'] ?? null,
+        ]);
+
+        // Create sale items and allocate stock.
+        foreach ($items as $itemData) {
+            $saleItem = $sale->items()->create($itemData);
+
+            $this->stockAllocationService->allocate($saleItem);
+        }
+
+        // Record activity.
+        ActivityLogger::log(
+            'sale_created',
+            "Sale {$sale->sale_number} was created.",
+            $sale,
+            [
+                'sale_number' => $sale->sale_number,
+                'customer_id' => $customer?->id,
+                'subtotal' => $subtotal,
+                'discount' => $discount,
+                'total_amount' => $totalAmount,
+                'items_count' => count($items),
+            ]
+        );
+
+        return $sale->load([
+            'customer',
+            'creator',
+            'items.product',
+            'items.productUnit',
+            'items.batchAllocations',
+        ]);
+    });
+}
     /**
      * Validate sale items and calculate quantities and prices.
      */
