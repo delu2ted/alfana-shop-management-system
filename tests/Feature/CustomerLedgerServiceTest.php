@@ -168,4 +168,68 @@ class CustomerLedgerServiceTest extends TestCase
             $this->ledgerService->getBalance($this->customer)
         );
     }
+
+    public function test_deposit_rejects_payment_belonging_to_another_customer(): void
+    {
+        $anotherCustomer = Customer::create([
+            'name' => 'Another Customer',
+            'is_active' => true,
+        ]);
+
+        $payment = Payment::create([
+            'customer_id' => $anotherCustomer->id,
+            'payment_type' => 'deposit',
+            'payment_method' => 'cash',
+            'amount' => 10000,
+            'paid_at' => now(),
+        ]);
+
+        try {
+            DB::transaction(
+                fn () => $this->ledgerService->recordDeposit(
+                    $this->customer,
+                    $payment
+                )
+            );
+
+            $this->fail('Expected validation exception was not thrown.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'payment',
+                $exception->errors()
+            );
+        }
+
+        $this->assertDatabaseMissing('customer_ledger_entries', [
+            'payment_id' => $payment->id,
+        ]);
+    }
+
+    public function test_sale_payment_rejects_payment_belonging_to_another_customer(): void
+    {
+        $anotherCustomer = Customer::create([
+            'name' => 'Another Customer',
+            'is_active' => true,
+        ]);
+
+        $payment = Payment::create([
+            'sale_id' => $this->sale->id,
+            'customer_id' => $anotherCustomer->id,
+            'payment_type' => 'sale_payment',
+            'payment_method' => 'cash',
+            'amount' => 10000,
+            'paid_at' => now(),
+        ]);
+
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(
+            fn () => $this->ledgerService->recordSalePayment(
+                $this->customer,
+                $payment
+            )
+        );
+    }
+
+    
 }
