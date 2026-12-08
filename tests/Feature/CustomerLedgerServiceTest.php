@@ -231,5 +231,57 @@ class CustomerLedgerServiceTest extends TestCase
         );
     }
 
+    public function test_ledger_entry_cannot_be_created_outside_transaction(): void
+    {
+        $this->expectException(LogicException::class);
+
+        $this->ledgerService->recordSaleDebit(
+            $this->customer,
+            $this->sale
+        );
+    }
+
+    public function test_customer_balance_combines_debits_and_credits(): void
+    {
+        $deposit = Payment::create([
+            'customer_id' => $this->customer->id,
+            'payment_type' => 'deposit',
+            'payment_method' => 'cash',
+            'amount' => 10000,
+            'paid_at' => now(),
+        ]);
+
+        $salePayment = Payment::create([
+            'sale_id' => $this->sale->id,
+            'customer_id' => $this->customer->id,
+            'payment_type' => 'sale_payment',
+            'payment_method' => 'momo',
+            'amount' => 15000,
+            'paid_at' => now(),
+        ]);
+
+        DB::transaction(function () use ($deposit, $salePayment) {
+            $this->ledgerService->recordSaleDebit(
+                $this->customer,
+                $this->sale
+            );
+
+            $this->ledgerService->recordDeposit(
+                $this->customer,
+                $deposit
+            );
+
+            $this->ledgerService->recordSalePayment(
+                $this->customer,
+                $salePayment
+            );
+        });
+
+        $this->assertEquals(
+            25000,
+            $this->ledgerService->getBalance($this->customer)
+        );
+    }
+
     
 }
