@@ -67,7 +67,7 @@ class StockBatchTest extends TestCase
 
         $this->get(route('inventory.batches'))
             ->assertRedirect(route('login'));
-&#x20;   }
+   }
 
 &#x20;   public function test_authenticated_user_can_view_stock_batches(): void
 &#x20;   {
