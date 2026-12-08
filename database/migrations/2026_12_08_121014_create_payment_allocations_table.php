@@ -23,7 +23,7 @@ return new class extends Migration
 
             $table->timestamps();
 
-            $table->index(['payment_id', 'sale_id']);
+            $table->unique(['payment_id', 'sale_id']);
         });
     }
 
