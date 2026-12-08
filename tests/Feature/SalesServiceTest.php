@@ -73,6 +73,21 @@ class SalesServiceTest extends TestCase
         $this->salesService = app(SalesService::class);
     }
 
+    private function createBatch(
+        float $quantity,
+        float $unitCost
+    ): StockBatch {
+        return StockBatch::create([
+            'product_id' => $this->product->id,
+            'batch_number' => 'SALES-BATCH-' . uniqid(),
+            'received_date' => now()->toDateString(),
+            'expiry_date' => null,
+            'initial_quantity' => $quantity,
+            'remaining_quantity' => $quantity,
+            'unit_cost' => $unitCost,
+        ]);
+    }
+
     public function test_box_quantity_is_converted_into_base_units(): void
     {
         $items = [
