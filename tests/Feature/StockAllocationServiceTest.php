@@ -97,5 +97,43 @@ class StockAllocationServiceTest extends TestCase
         ]);
     }
 
+    public function test_non_expiry_products_are_allocated_using_fifo(): void
+    {
+        $olderBatch = $this->createBatch(
+            5,
+            600,
+            '2026-12-01'
+        );
 
+        $newerBatch = $this->createBatch(
+            5,
+            800,
+            '2026-12-05'
+        );
+
+        $saleItem = $this->createSaleItem(7);
+
+        $service = new StockAllocationService();
+
+        $totalCost = DB::transaction(
+            fn () => $service->allocate($saleItem)
+        );
+
+        $this->assertEquals(0, (float) $olderBatch->fresh()->remaining_quantity);
+        $this->assertEquals(3, (float) $newerBatch->fresh()->remaining_quantity);
+
+        $this->assertEquals(4600, $totalCost);
+
+        $this->assertDatabaseHas('sale_item_batch_allocations', [
+            'sale_item_id' => $saleItem->id,
+            'stock_batch_id' => $olderBatch->id,
+            'quantity' => 5,
+        ]);
+
+        $this->assertDatabaseHas('sale_item_batch_allocations', [
+            'sale_item_id' => $saleItem->id,
+            'stock_batch_id' => $newerBatch->id,
+            'quantity' => 2,
+        ]);
+    }
 }
