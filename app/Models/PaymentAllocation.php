@@ -32,8 +32,5 @@ class PaymentAllocation extends Model
         return $this->belongsTo(Sale::class);
     }
 
-    public function allocations(): HasMany
-    {
-        return $this->hasMany(PaymentAllocation::class);
-    }
+
 }
