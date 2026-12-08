@@ -545,4 +545,59 @@ public function test_negative_selling_price_is_rejected(): void
         $this->assertEquals(200, $sale->discount);
         $this->assertEquals(800, $sale->total_amount);
     }
+
+    public function test_negative_discount_is_rejected(): void
+    {
+        $this->createBatch(10, 300);
+
+        $this->expectException(ValidationException::class);
+
+        $this->salesService->createSale([
+            'items' => [
+                [
+                    'product_id' => $this->product->id,
+                    'product_unit_id' => $this->pieceUnit->id,
+                    'quantity' => 2,
+                ],
+            ],
+            'discount' => -100,
+        ]);
+    }
+
+    public function test_discount_cannot_exceed_subtotal(): void
+    {
+        $this->createBatch(10, 300);
+
+        $this->expectException(ValidationException::class);
+
+        $this->salesService->createSale([
+            'items' => [
+                [
+                    'product_id' => $this->product->id,
+                    'product_unit_id' => $this->pieceUnit->id,
+                    'quantity' => 2,
+                ],
+            ],
+            'discount' => 1500,
+        ]);
+    }
+
+    public function test_non_numeric_discount_is_rejected(): void
+    {
+        $this->createBatch(10, 300);
+
+        $this->expectException(ValidationException::class);
+
+        $this->salesService->createSale([
+            'items' => [
+                [
+                    'product_id' => $this->product->id,
+                    'product_unit_id' => $this->pieceUnit->id,
+                    'quantity' => 2,
+                ],
+            ],
+            'discount' => 'invalid',
+        ]);
+    }
+
 }
