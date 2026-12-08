@@ -152,209 +152,209 @@ class SalesServiceTest extends TestCase
         );
     }
 
-    ```php
-public function test_default_selling_price_is_used_when_no_adjustment_is_submitted(): void
-{
-    $items = [[
-        'product_id' => $this->product->id,
-        'product_unit_id' => $this->pieceUnit->id,
-        'quantity' => 3,
-    ]];
 
-    $prepared = DB::transaction(
-        fn () => $this->salesService->prepareItems($items)
-    );
-
-    $this->assertEquals(500, $prepared[0]['unit_selling_price']);
-    $this->assertEquals(1500, $prepared[0]['total_price']);
-    $this->assertNull($prepared[0]['original_unit_selling_price']);
-    $this->assertNull($prepared[0]['price_adjustment_reason']);
-    $this->assertNull($prepared[0]['price_adjusted_by']);
-}
-
-public function test_inactive_product_cannot_be_sold(): void
-{
-    $this->product->update(['is_active' => false]);
-
-    $items = [[
-        'product_id' => $this->product->id,
-        'product_unit_id' => $this->pieceUnit->id,
-        'quantity' => 1,
-    ]];
-
-    $this->expectException(ValidationException::class);
-
-    DB::transaction(
-        fn () => $this->salesService->prepareItems($items)
-    );
-}
-
-public function test_unit_belonging_to_another_product_is_rejected(): void
-{
-    $otherProduct = Product::create([
-        'category_id' => $this->product->category_id,
-        'sku' => 'SALES-TEST-002',
-        'name' => 'Another Product',
-        'track_expiry' => false,
-        'low_stock_threshold' => 5,
-        'current_selling_price' => 1000,
-        'is_active' => true,
-    ]);
-
-    $otherUnit = ProductUnit::create([
-        'product_id' => $otherProduct->id,
-        'unit_name' => 'Piece',
-        'conversion_factor' => 1,
-        'selling_price' => 1000,
-        'is_base_unit' => true,
-        'is_purchase_unit' => true,
-        'is_sale_unit' => true,
-        'is_active' => true,
-    ]);
-
-    $items = [[
-        'product_id' => $this->product->id,
-        'product_unit_id' => $otherUnit->id,
-        'quantity' => 1,
-    ]];
-
-    $this->expectException(ValidationException::class);
-
-    DB::transaction(
-        fn () => $this->salesService->prepareItems($items)
-    );
-}
-
-public function test_inactive_selling_unit_is_rejected(): void
-{
-    $this->pieceUnit->update(['is_active' => false]);
-
-    $items = [[
-        'product_id' => $this->product->id,
-        'product_unit_id' => $this->pieceUnit->id,
-        'quantity' => 1,
-    ]];
-
-    $this->expectException(ValidationException::class);
-
-    DB::transaction(
-        fn () => $this->salesService->prepareItems($items)
-    );
-}
-
-public function test_unit_not_enabled_for_sales_is_rejected(): void
-{
-    $this->pieceUnit->update(['is_sale_unit' => false]);
-
-    $items = [[
-        'product_id' => $this->product->id,
-        'product_unit_id' => $this->pieceUnit->id,
-        'quantity' => 1,
-    ]];
-
-    $this->expectException(ValidationException::class);
-
-    DB::transaction(
-        fn () => $this->salesService->prepareItems($items)
-    );
-}
-
-public function test_zero_quantity_is_rejected(): void
-{
-    $items = [[
-        'product_id' => $this->product->id,
-        'product_unit_id' => $this->pieceUnit->id,
-        'quantity' => 0,
-    ]];
-
-    $this->expectException(ValidationException::class);
-
-    DB::transaction(
-        fn () => $this->salesService->prepareItems($items)
-    );
-}
-
-public function test_negative_quantity_is_rejected(): void
-{
-    $items = [[
-        'product_id' => $this->product->id,
-        'product_unit_id' => $this->pieceUnit->id,
-        'quantity' => -2,
-    ]];
-
-    $this->expectException(ValidationException::class);
-
-    DB::transaction(
-        fn () => $this->salesService->prepareItems($items)
-    );
-}
-
-public function test_empty_sale_items_are_rejected(): void
-{
-    $this->expectException(ValidationException::class);
-
-    DB::transaction(
-        fn () => $this->salesService->prepareItems([])
-    );
-}
-
-public function test_price_adjustment_reason_cannot_exceed_500_characters(): void
-{
-    $items = [[
-        'product_id' => $this->product->id,
-        'product_unit_id' => $this->pieceUnit->id,
-        'quantity' => 1,
-        'unit_selling_price' => 450,
-        'price_adjustment_reason' => str_repeat('A', 501),
-    ]];
-
-    $this->expectException(ValidationException::class);
-
-    DB::transaction(
-        fn () => $this->salesService->prepareItems($items)
-    );
-}
-
-public function test_multiple_products_can_be_prepared_in_one_sale(): void
-{
-    $items = [
-        [
+    public function test_default_selling_price_is_used_when_no_adjustment_is_submitted(): void
+    {
+        $items = [[
             'product_id' => $this->product->id,
             'product_unit_id' => $this->pieceUnit->id,
-            'quantity' => 2,
-        ],
-        [
+            'quantity' => 3,
+        ]];
+
+        $prepared = DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+
+        $this->assertEquals(500, $prepared[0]['unit_selling_price']);
+        $this->assertEquals(1500, $prepared[0]['total_price']);
+        $this->assertNull($prepared[0]['original_unit_selling_price']);
+        $this->assertNull($prepared[0]['price_adjustment_reason']);
+        $this->assertNull($prepared[0]['price_adjusted_by']);
+    }
+
+    public function test_inactive_product_cannot_be_sold(): void
+    {
+        $this->product->update(['is_active' => false]);
+
+        $items = [[
             'product_id' => $this->product->id,
-            'product_unit_id' => $this->boxUnit->id,
+            'product_unit_id' => $this->pieceUnit->id,
             'quantity' => 1,
-        ],
-    ];
+        ]];
 
-    $prepared = DB::transaction(
-        fn () => $this->salesService->prepareItems($items)
-    );
+        $this->expectException(ValidationException::class);
 
-    $this->assertCount(2, $prepared);
-    $this->assertEquals(2, $prepared[0]['base_quantity']);
-    $this->assertEquals(50, $prepared[1]['base_quantity']);
-    $this->assertEquals(21000, array_sum(array_column($prepared, 'total_price')));
-}
+        DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+    }
 
-public function test_zero_selling_price_is_rejected(): void
-{
-    $this->pieceUnit->update(['selling_price' => 0]);
+    public function test_unit_belonging_to_another_product_is_rejected(): void
+    {
+        $otherProduct = Product::create([
+            'category_id' => $this->product->category_id,
+            'sku' => 'SALES-TEST-002',
+            'name' => 'Another Product',
+            'track_expiry' => false,
+            'low_stock_threshold' => 5,
+            'current_selling_price' => 1000,
+            'is_active' => true,
+        ]);
 
-    $items = [[
-        'product_id' => $this->product->id,
-        'product_unit_id' => $this->pieceUnit->id,
-        'quantity' => 1,
-    ]];
+        $otherUnit = ProductUnit::create([
+            'product_id' => $otherProduct->id,
+            'unit_name' => 'Piece',
+            'conversion_factor' => 1,
+            'selling_price' => 1000,
+            'is_base_unit' => true,
+            'is_purchase_unit' => true,
+            'is_sale_unit' => true,
+            'is_active' => true,
+        ]);
 
-    $this->expectException(ValidationException::class);
+        $items = [[
+            'product_id' => $this->product->id,
+            'product_unit_id' => $otherUnit->id,
+            'quantity' => 1,
+        ]];
 
-    DB::transaction(
-        fn () => $this->salesService->prepareItems($items)
-    );
-}
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+    }
+
+    public function test_inactive_selling_unit_is_rejected(): void
+    {
+        $this->pieceUnit->update(['is_active' => false]);
+
+        $items = [[
+            'product_id' => $this->product->id,
+            'product_unit_id' => $this->pieceUnit->id,
+            'quantity' => 1,
+        ]];
+
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+    }
+
+    public function test_unit_not_enabled_for_sales_is_rejected(): void
+    {
+        $this->pieceUnit->update(['is_sale_unit' => false]);
+
+        $items = [[
+            'product_id' => $this->product->id,
+            'product_unit_id' => $this->pieceUnit->id,
+            'quantity' => 1,
+        ]];
+
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+    }
+
+    public function test_zero_quantity_is_rejected(): void
+    {
+        $items = [[
+            'product_id' => $this->product->id,
+            'product_unit_id' => $this->pieceUnit->id,
+            'quantity' => 0,
+        ]];
+
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+    }
+
+    public function test_negative_quantity_is_rejected(): void
+    {
+        $items = [[
+            'product_id' => $this->product->id,
+            'product_unit_id' => $this->pieceUnit->id,
+            'quantity' => -2,
+        ]];
+
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+    }
+
+    public function test_empty_sale_items_are_rejected(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(
+            fn () => $this->salesService->prepareItems([])
+        );
+    }
+
+    public function test_price_adjustment_reason_cannot_exceed_500_characters(): void
+    {
+        $items = [[
+            'product_id' => $this->product->id,
+            'product_unit_id' => $this->pieceUnit->id,
+            'quantity' => 1,
+            'unit_selling_price' => 450,
+            'price_adjustment_reason' => str_repeat('A', 501),
+        ]];
+
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+    }
+
+    public function test_multiple_products_can_be_prepared_in_one_sale(): void
+    {
+        $items = [
+            [
+                'product_id' => $this->product->id,
+                'product_unit_id' => $this->pieceUnit->id,
+                'quantity' => 2,
+            ],
+            [
+                'product_id' => $this->product->id,
+                'product_unit_id' => $this->boxUnit->id,
+                'quantity' => 1,
+            ],
+        ];
+
+        $prepared = DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+
+        $this->assertCount(2, $prepared);
+        $this->assertEquals(2, $prepared[0]['base_quantity']);
+        $this->assertEquals(50, $prepared[1]['base_quantity']);
+        $this->assertEquals(21000, array_sum(array_column($prepared, 'total_price')));
+    }
+
+    public function test_zero_selling_price_is_rejected(): void
+    {
+        $this->pieceUnit->update(['selling_price' => 0]);
+
+        $items = [[
+            'product_id' => $this->product->id,
+            'product_unit_id' => $this->pieceUnit->id,
+            'quantity' => 1,
+        ]];
+
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+    }
 
 }
