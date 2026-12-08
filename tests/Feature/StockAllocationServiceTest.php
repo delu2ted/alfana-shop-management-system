@@ -1,0 +1,99 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ProductUnit;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\StockBatch;
+use App\Models\User;
+use App\Services\StockAllocationService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class StockAllocationServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $user;
+    protected Product $product;
+    protected ProductUnit $unit;
+    protected Sale $sale;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::factory()->create();
+
+        $category = Category::create([
+            'name' => 'Test Category',
+            'description' => 'Category for stock allocation tests.',
+            'is_active' => true,
+        ]);
+
+        $this->product = Product::create([
+            'category_id' => $category->id,
+            'sku' => 'TEST-001',
+            'name' => 'Test Product',
+            'track_expiry' => false,
+            'low_stock_threshold' => 5,
+            'current_selling_price' => 1000,
+            'is_active' => true,
+        ]);
+
+        $this->unit = ProductUnit::create([
+            'product_id' => $this->product->id,
+            'unit_name' => 'Piece',
+            'conversion_factor' => 1,
+            'selling_price' => 1000,
+            'is_base_unit' => true,
+            'is_purchase_unit' => true,
+            'is_sale_unit' => true,
+            'is_active' => true,
+        ]);
+
+        $this->sale = Sale::create([
+            'sale_number' => 'SALE-TEST-001',
+            'sold_at' => now(),
+            'subtotal' => 5000,
+            'discount' => 0,
+            'total_amount' => 5000,
+            'status' => 'completed',
+        ]);
+    }
+
+    private function createBatch(
+        float $quantity,
+        float $unitCost,
+        string $receivedDate,
+        ?string $expiryDate = null
+    ): StockBatch {
+        return StockBatch::create([
+            'product_id' => $this->product->id,
+            'batch_number' => 'BATCH-' . uniqid(),
+            'received_date' => $receivedDate,
+            'expiry_date' => $expiryDate,
+            'initial_quantity' => $quantity,
+            'remaining_quantity' => $quantity,
+            'unit_cost' => $unitCost,
+        ]);
+    }
+
+    private function createSaleItem(float $baseQuantity): SaleItem
+    {
+        return SaleItem::create([
+            'sale_id' => $this->sale->id,
+            'product_id' => $this->product->id,
+            'product_unit_id' => $this->unit->id,
+            'quantity' => $baseQuantity,
+            'conversion_factor' => 1,
+            'base_quantity' => $baseQuantity,
+            'unit_selling_price' => 1000,
+            'total_price' => $baseQuantity * 1000,
+        ]);
+    }
+}
