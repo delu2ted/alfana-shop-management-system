@@ -494,4 +494,35 @@ public function test_negative_selling_price_is_rejected(): void
         // Assert: sale belongs to the authenticated cashier.
         $this->assertEquals($this->user->id, $sale->creator->id);
     }
+
+    public function test_sale_creation_rolls_back_when_stock_is_insufficient(): void
+    {
+        $batch = $this->createBatch(1, 300);
+
+        try {
+            $this->salesService->createSale([
+                'items' => [
+                    [
+                        'product_id' => $this->product->id,
+                        'product_unit_id' => $this->pieceUnit->id,
+                        'quantity' => 2,
+                    ],
+                ],
+                'discount' => 0,
+            ]);
+
+            $this->fail('Expected insufficient stock exception was not thrown.');
+        } catch (ValidationException $exception) {
+            // Expected exception.
+        }
+
+        $this->assertDatabaseCount('sales', 0);
+        $this->assertDatabaseCount('sale_items', 0);
+        $this->assertDatabaseCount('sale_item_batch_allocations', 0);
+
+        $this->assertDatabaseHas('stock_batches', [
+            'id' => $batch->id,
+            'remaining_quantity' => 1,
+        ]);
+    }
 }
