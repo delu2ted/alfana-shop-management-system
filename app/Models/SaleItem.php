@@ -16,6 +16,9 @@ class SaleItem extends Model
         'conversion_factor',
         'base_quantity',
         'unit_selling_price',
+        'original_unit_selling_price',
+        'price_adjustment_reason',
+        'price_adjusted_by',
         'total_price',
     ];
 
