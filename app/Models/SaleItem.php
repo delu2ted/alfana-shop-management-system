@@ -29,6 +29,7 @@ class SaleItem extends Model
             'conversion_factor' => 'decimal:3',
             'base_quantity' => 'decimal:3',
             'unit_selling_price' => 'decimal:2',
+            'original_unit_selling_price' => 'decimal:2',
             'total_price' => 'decimal:2',
         ];
     }
