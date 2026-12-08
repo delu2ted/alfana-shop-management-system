@@ -227,4 +227,41 @@ class StockAllocationServiceTest extends TestCase
             'stock_batch_id' => $expiredBatch->id,
         ]);
     }
+
+    public function test_sale_is_rejected_when_stock_is_insufficient(): void
+    {
+        $batch = $this->createBatch(
+            3,
+            600,
+            '2026-12-01'
+        );
+
+        $saleItem = $this->createSaleItem(5);
+
+        $service = new StockAllocationService();
+
+        try {
+            DB::transaction(
+                fn () => $service->allocate($saleItem)
+            );
+
+            $this->fail('Expected insufficient stock validation exception.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertEquals(
+            3,
+            (float) $batch->fresh()->remaining_quantity
+        );
+
+        $this->assertDatabaseMissing('sale_item_batch_allocations', [
+            'sale_item_id' => $saleItem->id,
+        ]);
+
+        $this->assertDatabaseMissing('stock_movements', [
+            'reference_type' => 'sale',
+            'reference_id' => $saleItem->sale_id,
+        ]);
+    }
 }
