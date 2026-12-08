@@ -53,4 +53,9 @@ class SaleItem extends Model
     {
         return $this->hasMany(SaleItemBatchAllocation::class);
     }
+
+    public function priceAdjustedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'price_adjusted_by');
+    }
 }
