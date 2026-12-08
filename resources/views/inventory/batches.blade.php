@@ -212,6 +212,13 @@
                                 </span>
                             </td>
 
+                            <td>
+                                <a href="{{ route('inventory.batches.show', $batch) }}"
+                                class="batch-view-button">
+                                    View Details
+                                </a>
+                            </td>
+
                         </tr>
 
                     @empty
