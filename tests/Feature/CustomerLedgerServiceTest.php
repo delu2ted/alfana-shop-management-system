@@ -77,4 +77,37 @@ class CustomerLedgerServiceTest extends TestCase
             $this->customer
         ));
     }
+
+    public function test_customer_deposit_creates_credit_entry(): void
+    {
+        $payment = Payment::create([
+            'customer_id' => $this->customer->id,
+            'payment_type' => 'deposit',
+            'payment_method' => 'cash',
+            'amount' => 30000,
+            'paid_at' => now(),
+            'reference' => 'DEP-001',
+        ]);
+
+        $entry = DB::transaction(
+            fn () => $this->ledgerService->recordDeposit(
+                $this->customer,
+                $payment
+            )
+        );
+
+        $this->assertDatabaseHas('customer_ledger_entries', [
+            'id' => $entry->id,
+            'customer_id' => $this->customer->id,
+            'payment_id' => $payment->id,
+            'entry_type' => 'deposit',
+            'debit' => 0,
+            'credit' => 30000,
+        ]);
+
+        $this->assertEquals(
+            20000,
+            $this->ledgerService->getBalance($this->customer)
+        );
+    }
 }
