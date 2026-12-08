@@ -43,4 +43,9 @@ class Sale extends Model
     {
         return $this->hasMany(Payment::class);
     }
+
+    public function paymentAllocations(): HasMany
+    {
+        return $this->hasMany(PaymentAllocation::class);
+    }
 }
