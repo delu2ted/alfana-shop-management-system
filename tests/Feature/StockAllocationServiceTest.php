@@ -344,4 +344,27 @@ class StockAllocationServiceTest extends TestCase
             'quantity' => 3,
         ]);
     }
+
+    public function test_sale_item_cannot_be_allocated_twice(): void
+    {
+        $batch = $this->createBatch(
+            10,
+            600,
+            '2026-12-01'
+        );
+
+        $saleItem = $this->createSaleItem(3);
+
+        $service = new StockAllocationService();
+
+        DB::transaction(
+            fn () => $service->allocate($saleItem)
+        );
+
+        $this->expectException(\LogicException::class);
+
+        DB::transaction(
+            fn () => $service->allocate($saleItem)
+        );
+    }
 }
