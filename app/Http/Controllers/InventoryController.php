@@ -278,5 +278,7 @@ class InventoryController extends Controller
             'categoryValues',
             'recentMovements'
         ));
+
+        
     }
 }
