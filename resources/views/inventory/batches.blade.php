@@ -224,7 +224,7 @@
                     @empty
 
                         <tr>
-                            <td colspan="9" class="empty-table-message">
+                            <td colspan="10" class="empty-table-message">
                                 No stock batches found.
                             </td>
                         </tr>
