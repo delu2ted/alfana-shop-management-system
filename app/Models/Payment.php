@@ -36,4 +36,9 @@ class Payment extends Model
     {
         return $this->belongsTo(Customer::class);
     }
+
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(PaymentAllocation::class);
+    }
 }
