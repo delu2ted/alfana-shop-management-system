@@ -52,7 +52,7 @@
         </div>
 
         <form method="GET" action="{{ route('inventory.batches') }}"
-              class="batch-filter-form">
+                class="batch-filter-form">
 
             <input
                 type="text"
