@@ -136,4 +136,51 @@ class StockAllocationServiceTest extends TestCase
             'quantity' => 2,
         ]);
     }
+
+    public function test_expiry_tracked_products_are_allocated_using_fefo(): void
+    {
+        $this->product->update([
+            'track_expiry' => true,
+        ]);
+
+        $laterExpiryBatch = $this->createBatch(
+            5,
+            800,
+            '2026-12-01',
+            '2027-06-30'
+        );
+
+        $earlierExpiryBatch = $this->createBatch(
+            5,
+            600,
+            '2026-12-05',
+            '2027-03-30'
+        );
+
+        $saleItem = $this->createSaleItem(3);
+
+        $service = new StockAllocationService();
+
+        $totalCost = DB::transaction(
+            fn () => $service->allocate($saleItem)
+        );
+
+        $this->assertEquals(
+            2,
+            (float) $earlierExpiryBatch->fresh()->remaining_quantity
+        );
+
+        $this->assertEquals(
+            5,
+            (float) $laterExpiryBatch->fresh()->remaining_quantity
+        );
+
+        $this->assertEquals(1800, $totalCost);
+
+        $this->assertDatabaseHas('sale_item_batch_allocations', [
+            'sale_item_id' => $saleItem->id,
+            'stock_batch_id' => $earlierExpiryBatch->id,
+            'quantity' => 3,
+        ]);
+    }
 }
