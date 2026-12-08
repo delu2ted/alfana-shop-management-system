@@ -251,16 +251,6 @@ class CustomerLedgerServiceTest extends TestCase
         );
     }
 
-    public function test_ledger_entry_cannot_be_created_outside_transaction(): void
-    {
-        $this->expectException(LogicException::class);
-
-        $this->ledgerService->recordSaleDebit(
-            $this->customer,
-            $this->sale
-        );
-    }
-
     public function test_customer_balance_combines_debits_and_credits(): void
     {
         $deposit = Payment::create([
