@@ -296,4 +296,52 @@ class StockAllocationServiceTest extends TestCase
             (float) $batch->fresh()->remaining_quantity
         );
     }
+
+    public function test_depleted_batches_are_skipped_during_allocation(): void
+    {
+        $depletedBatch = $this->createBatch(
+            5,
+            500,
+            '2026-12-01'
+        );
+
+        $depletedBatch->update([
+            'remaining_quantity' => 0,
+        ]);
+
+        $availableBatch = $this->createBatch(
+            5,
+            700,
+            '2026-12-05'
+        );
+
+        $saleItem = $this->createSaleItem(3);
+
+        $service = new StockAllocationService();
+
+        DB::transaction(
+            fn () => $service->allocate($saleItem)
+        );
+
+        $this->assertEquals(
+            0,
+            (float) $depletedBatch->fresh()->remaining_quantity
+        );
+
+        $this->assertEquals(
+            2,
+            (float) $availableBatch->fresh()->remaining_quantity
+        );
+
+        $this->assertDatabaseMissing('sale_item_batch_allocations', [
+            'sale_item_id' => $saleItem->id,
+            'stock_batch_id' => $depletedBatch->id,
+        ]);
+
+        $this->assertDatabaseHas('sale_item_batch_allocations', [
+            'sale_item_id' => $saleItem->id,
+            'stock_batch_id' => $availableBatch->id,
+            'quantity' => 3,
+        ]);
+    }
 }
