@@ -525,4 +525,24 @@ public function test_negative_selling_price_is_rejected(): void
             'remaining_quantity' => 1,
         ]);
     }
+
+    public function test_sale_discount_is_deducted_from_subtotal(): void
+    {
+        $this->createBatch(10, 300);
+
+        $sale = $this->salesService->createSale([
+            'items' => [
+                [
+                    'product_id' => $this->product->id,
+                    'product_unit_id' => $this->pieceUnit->id,
+                    'quantity' => 2,
+                ],
+            ],
+            'discount' => 200,
+        ]);
+
+        $this->assertEquals(1000, $sale->subtotal);
+        $this->assertEquals(200, $sale->discount);
+        $this->assertEquals(800, $sale->total_amount);
+    }
 }
