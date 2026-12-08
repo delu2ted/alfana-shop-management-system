@@ -3079,3 +3079,101 @@
 .inventory-table-panel .empty-state {
     padding: 45px 20px;
 }
+
+/* Stock Batch Management */
+
+.batch-filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.batch-filter-form input,
+.batch-filter-form select {
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--white);
+    color: var(--text-muted);
+}
+
+.batch-filter-form input {
+    flex: 2 1 240px;
+}
+
+.batch-filter-form select {
+    flex: 1 1 140px;
+}
+
+.inventory-filter-button,
+.inventory-reset-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 16px;
+    border-radius: 7px;
+    text-decoration: none;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.inventory-filter-button {
+    background: var(--burgundy);
+    color: var(--white);
+    border: none;
+}
+
+.inventory-reset-button {
+    background: var(--blush);
+    color: var(--burgundy);
+    border: 1px solid var(--border);
+}
+
+.inventory-table td small {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.inventory-status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-success {
+    background: #e5f4e9;
+    color: #26733d;
+}
+
+.status-warning {
+    background: #fff3d9;
+    color: #9b6800;
+}
+
+.status-danger {
+    background: #fbe5e8;
+    color: #a3263d;
+}
+
+.status-neutral {
+    background: #eeeeee;
+    color: #666666;
+}
+
+.empty-table-message {
+    text-align: center;
+    padding: 30px !important;
+    color: var(--text-muted);
+}
+
+.inventory-pagination {
+    margin-top: 20px;
+}
+
