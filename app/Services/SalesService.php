@@ -8,7 +8,7 @@ use App\Models\Customer;
 use App\Models\Sale;
 use App\Services\StockAllocationService;
 use Illuminate\Support\Str;
-use App\Support\ActivityLogger;
+use App\Services\ActivityLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
