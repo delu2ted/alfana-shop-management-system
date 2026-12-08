@@ -13,27 +13,27 @@
     {{-- Statistics --}}
     <div class="batch-summary-grid">
 
-        <div class="inventory-summary-card">
+        <div class="batch-summary-card">
             <span>Total Batches</span>
             <h2>{{ number_format($statistics['total']) }}</h2>
         </div>
 
-        <div class="inventory-summary-card">
+        <div class="batch-summary-card">
             <span>Available</span>
             <h2>{{ number_format($statistics['available']) }}</h2>
         </div>
 
-        <div class="inventory-summary-card">
+        <div class="batch-summary-card">
             <span>Expiring Soon</span>
             <h2>{{ number_format($statistics['expiring']) }}</h2>
         </div>
 
-        <div class="inventory-summary-card">
+        <div class="batch-summary-card">
             <span>Expired</span>
             <h2>{{ number_format($statistics['expired']) }}</h2>
         </div>
 
-        <div class="inventory-summary-card">
+        <div class="batch-summary-card">
             <span>Depleted</span>
             <h2>{{ number_format($statistics['depleted']) }}</h2>
         </div>
@@ -42,9 +42,9 @@
 
 
     {{-- Filters --}}
-    <div class="inventory-section">
+    <div class="batch-section">
 
-        <div class="inventory-section-header">
+        <div class="batch-section-header">
             <div>
                 <h3>Stock Batches</h3>
                 <p>Search and monitor individual stock batches.</p>
@@ -99,12 +99,12 @@
                 </option>
             </select>
 
-            <button type="submit" class="inventory-filter-button">
+            <button type="submit" class="batch-filter-button">
                 Apply Filters
             </button>
 
             <a href="{{ route('inventory.batches') }}"
-               class="inventory-reset-button">
+               class="batch-reset-button">
                 Reset
             </a>
 
@@ -112,9 +112,9 @@
 
 
         {{-- Batch Table --}}
-        <div class="inventory-table-wrapper">
+        <div class="batch-table-wrapper">
 
-            <table class="inventory-table">
+            <table class="batch-table">
 
                 <thead>
                     <tr>
