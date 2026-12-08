@@ -655,4 +655,23 @@ public function test_negative_selling_price_is_rejected(): void
             'discount' => 0,
         ]);
     }
+
+    public function test_sale_rejects_nonexistent_customer(): void
+    {
+        $this->createBatch(10, 300);
+
+        $this->expectException(ValidationException::class);
+
+        $this->salesService->createSale([
+            'customer_id' => 999999,
+            'items' => [
+                [
+                    'product_id' => $this->product->id,
+                    'product_unit_id' => $this->pieceUnit->id,
+                    'quantity' => 2,
+                ],
+            ],
+            'discount' => 0,
+        ]);
+    }
 }
