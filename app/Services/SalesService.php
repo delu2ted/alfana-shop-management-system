@@ -4,6 +4,11 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\ProductUnit;
+use App\Models\Customer;
+use App\Models\Sale;
+use App\Services\StockAllocationService;
+use Illuminate\Support\Str;
+use App\Support\ActivityLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
