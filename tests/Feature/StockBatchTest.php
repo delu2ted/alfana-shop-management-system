@@ -69,9 +69,9 @@ class StockBatchTest extends TestCase
             ->assertRedirect(route('login'));
    }
 
-&#x20;   public function test_authenticated_user_can_view_stock_batches(): void
-&#x20;   {
-&#x20;       $product = $this->createProduct('Chinchin 100g');
+   public function test_authenticated_user_can_view_stock_batches(): void
+   {
+       $product = $this->createProduct('Chinchin 100g');
 
 &#x20;       $this->createBatch($product);
 
