@@ -44,7 +44,8 @@
                 Price History
             </a>
 
-            <a href="#" class="menu-link">
+            <a href="{{ route('inventory.index') }}"
+                class="menu-link {{ request()->routeIs('inventory.*') ? 'active' : '' }}">
                 Inventory
             </a>
 
