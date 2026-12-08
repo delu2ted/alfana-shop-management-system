@@ -357,4 +357,65 @@ class SalesServiceTest extends TestCase
         );
     }
 
+    public function test_non_numeric_quantity_is_rejected(): void
+{
+    $items = [[
+        'product_id' => $this->product->id,
+        'product_unit_id' => $this->pieceUnit->id,
+        'quantity' => 'abc',
+    ]];
+
+    $this->expectException(ValidationException::class);
+
+    DB::transaction(
+        fn () => $this->salesService->prepareItems($items)
+    );
+}
+
+public function test_non_numeric_selling_price_is_rejected(): void
+{
+    $items = [[
+        'product_id' => $this->product->id,
+        'product_unit_id' => $this->pieceUnit->id,
+        'quantity' => 1,
+        'unit_selling_price' => 'invalid',
+    ]];
+
+    $this->expectException(ValidationException::class);
+
+    DB::transaction(
+        fn () => $this->salesService->prepareItems($items)
+    );
+}
+
+public function test_negative_selling_price_is_rejected(): void
+{
+    $items = [[
+        'product_id' => $this->product->id,
+        'product_unit_id' => $this->pieceUnit->id,
+        'quantity' => 1,
+        'unit_selling_price' => -100,
+    ]];
+
+    $this->expectException(ValidationException::class);
+
+    DB::transaction(
+        fn () => $this->salesService->prepareItems($items)
+    );
+}
+
+    public function test_invalid_product_id_is_rejected(): void
+    {
+        $items = [[
+            'product_id' => 'invalid',
+            'product_unit_id' => $this->pieceUnit->id,
+            'quantity' => 1,
+        ]];
+
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+    }
 }
