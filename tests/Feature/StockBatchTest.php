@@ -247,11 +247,17 @@ class StockBatchTest extends TestCase
             ]);
         }
 
-        $response = $this->get(route('inventory.batches'));
+        // First page should contain the 15 newest batches.
+        $this->get(route('inventory.batches'))
+            ->assertOk()
+            ->assertSee('BATCH-016')
+            ->assertSee('BATCH-002')
+            ->assertDontSee('BATCH-001');
 
-        $response->assertOk();
-
-        $response->assertSee('BATCH-001');
-        $response->assertDontSee('BATCH-016');
+        // Second page should contain the remaining batch.
+        $this->get(route('inventory.batches', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('BATCH-001')
+            ->assertDontSee('BATCH-016');
     }
 }
