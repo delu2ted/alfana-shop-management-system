@@ -601,4 +601,33 @@ public function test_negative_selling_price_is_rejected(): void
         ]);
     }
 
+    public function test_sale_can_be_created_for_a_registered_customer(): void
+    {
+        $this->createBatch(10, 300);
+
+        $customer = Customer::create([
+            'name' => 'Test Customer',
+            'notes' => 'Customer for sales testing.',
+            'is_active' => true,
+        ]);
+
+        $sale = $this->salesService->createSale([
+            'customer_id' => $customer->id,
+            'items' => [
+                [
+                    'product_id' => $this->product->id,
+                    'product_unit_id' => $this->pieceUnit->id,
+                    'quantity' => 2,
+                ],
+            ],
+            'discount' => 0,
+        ]);
+
+        $this->assertEquals($customer->id, $sale->customer_id);
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'customer_id' => $customer->id,
+        ]);
+    }
 }
