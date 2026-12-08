@@ -183,4 +183,48 @@ class StockAllocationServiceTest extends TestCase
             'quantity' => 3,
         ]);
     }
+
+    public function test_expired_stock_is_not_allocated(): void
+    {
+        $this->product->update([
+            'track_expiry' => true,
+        ]);
+
+        $expiredBatch = $this->createBatch(
+            10,
+            500,
+            '2026-10-01',
+            now()->subDay()->toDateString()
+        );
+
+        $validBatch = $this->createBatch(
+            5,
+            700,
+            '2026-12-01',
+            now()->addDays(30)->toDateString()
+        );
+
+        $saleItem = $this->createSaleItem(3);
+
+        $service = new StockAllocationService();
+
+        DB::transaction(
+            fn () => $service->allocate($saleItem)
+        );
+
+        $this->assertEquals(
+            10,
+            (float) $expiredBatch->fresh()->remaining_quantity
+        );
+
+        $this->assertEquals(
+            2,
+            (float) $validBatch->fresh()->remaining_quantity
+        );
+
+        $this->assertDatabaseMissing('sale_item_batch_allocations', [
+            'sale_item_id' => $saleItem->id,
+            'stock_batch_id' => $expiredBatch->id,
+        ]);
+    }
 }
