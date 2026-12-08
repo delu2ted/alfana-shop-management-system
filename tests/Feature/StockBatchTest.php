@@ -12,68 +12,68 @@ use Tests\TestCase;
 
 class StockBatchTest extends TestCase
 {
-    use RefreshDatabase;
+&#x20;   use RefreshDatabase;
 
-    protected User $user;
+&#x20;   protected User $user;
 
-    protected Category $category;
+&#x20;   protected Category $category;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
+&#x20;   protected function setUp(): void
+&#x20;   {
+&#x20;       parent::setUp();
 
-        $this->user = User::factory()->create();
+&#x20;       $this->user = User::factory()->create();
 
-        $this->actingAs($this->user);
+&#x20;       $this->actingAs($this->user);
 
-        $this->category = Category::create([
-            'name' => 'Test Category ' . Str::uuid(),
-            'description' => 'Stock batch test category',
-            'is_active' => true,
-        ]);
-    }
+&#x20;       $this->category = Category::create([
+&#x20;           'name' => 'Test Category ' . Str::uuid(),
+&#x20;           'description' => 'Stock batch test category',
+&#x20;           'is_active' => true,
+&#x20;       ]);
+&#x20;   }
 
-    private function createProduct(string $name = 'Test Product'): Product
-    {
-        return Product::create([
-            'category_id' => $this->category->id,
-            'name' => $name,
-            'description' => 'Product for stock batch tests',
-            'track_expiry' => true,
-            'low_stock_threshold' => 5,
-            'current_selling_price' => 1000,
-            'is_active' => true,
-        ]);
-    }
+&#x20;   private function createProduct(string $name = 'Test Product'): Product
+&#x20;   {
+&#x20;       return Product::create([
+&#x20;           'category_id' => $this->category->id,
+&#x20;           'name' => $name,
+&#x20;           'description' => 'Product for stock batch tests',
+&#x20;           'track_expiry' => true,
+&#x20;           'low_stock_threshold' => 5,
+&#x20;           'current_selling_price' => 1000,
+&#x20;           'is_active' => true,
+&#x20;       ]);
+&#x20;   }
 
-    private function createBatch(
-        Product $product,
-        array $overrides = []
-    ): StockBatch {
-        return StockBatch::create(array_merge([
-            'product_id' => $product->id,
-            'batch_number' => 'BATCH-' . Str::upper(Str::random(6)),
-            'received_date' => now()->toDateString(),
-            'expiry_date' => now()->addMonths(6)->toDateString(),
-            'initial_quantity' => 20,
-            'remaining_quantity' => 20,
-            'unit_cost' => 500,
-        ], $overrides));
-    }
+&#x20;   private function createBatch(
+&#x20;       Product $product,
+&#x20;       array $overrides = []
+&#x20;   ): StockBatch {
+&#x20;       return StockBatch::create(array_merge([
+&#x20;           'product_id' => $product->id,
+&#x20;           'batch_number' => 'BATCH-' . Str::upper(Str::random(6)),
+&#x20;           'received_date' => now()->toDateString(),
+&#x20;           'expiry_date' => now()->addMonths(6)->toDateString(),
+&#x20;           'initial_quantity' => 20,
+&#x20;           'remaining_quantity' => 20,
+&#x20;           'unit_cost' => 500,
+&#x20;       ], $overrides));
+&#x20;   }
 
-    public function test_guest_cannot_view_stock_batches(): void
-    {
-        auth()->logout();
+&#x20;   public function test_guest_cannot_view_stock_batches(): void
+&#x20;   {
+&#x20;       auth()->logout();
 
-        $this->get(route('inventory.batches'))
-            ->assertRedirect(route('login'));
-   }
+&#x20;       $this->get(route('inventory.batches'))
+&#x20;           ->assertRedirect(route('login'));
+&#x20;   }
 
-   public function test_authenticated_user_can_view_stock_batches(): void
-   {
-       $product = $this->createProduct('Chinchin 100g');
+&#x20;   public function test_authenticated_user_can_view_stock_batches(): void
+&#x20;   {
+&#x20;       $product = $this->createProduct('Chinchin 100g');
 
-       $this->createBatch($product);
+&#x20;       $this->createBatch($product);
 
 &#x20;       $this->get(route('inventory.batches'))
 &#x20;           ->assertOk()
