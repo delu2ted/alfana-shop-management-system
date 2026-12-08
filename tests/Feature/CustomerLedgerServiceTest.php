@@ -1,0 +1,76 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Customer;
+use App\Models\CustomerLedgerEntry;
+use App\Models\Sale;
+use App\Models\User;
+use App\Services\CustomerLedgerService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class CustomerLedgerServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected CustomerLedgerService $ledgerService;
+
+    protected User $user;
+
+    protected Customer $customer;
+
+    protected Sale $sale;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::factory()->create();
+
+        $this->actingAs($this->user);
+
+        $this->ledgerService = app(CustomerLedgerService::class);
+
+        $this->customer = Customer::create([
+            'name' => 'Ledger Test Customer',
+            'notes' => 'Customer for ledger tests.',
+            'is_active' => true,
+        ]);
+
+        $this->sale = Sale::create([
+            'sale_number' => 'LEDGER-TEST-001',
+            'customer_id' => $this->customer->id,
+            'created_by' => $this->user->id,
+            'sold_at' => now(),
+            'subtotal' => 50000,
+            'discount' => 0,
+            'total_amount' => 50000,
+            'status' => 'completed',
+        ]);
+    }
+
+    public function test_sale_creates_customer_debit_entry(): void
+    {
+        $entry = DB::transaction(
+            fn () => $this->ledgerService->recordSaleDebit(
+                $this->customer,
+                $this->sale
+            )
+        );
+
+        $this->assertDatabaseHas('customer_ledger_entries', [
+            'id' => $entry->id,
+            'customer_id' => $this->customer->id,
+            'sale_id' => $this->sale->id,
+            'entry_type' => 'sale',
+            'debit' => 50000,
+            'credit' => 0,
+        ]);
+
+        $this->assertEquals(50000, $this->ledgerService->getBalance(
+            $this->customer
+        ));
+    }
+}
