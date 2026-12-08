@@ -367,4 +367,40 @@ class StockAllocationServiceTest extends TestCase
             fn () => $service->allocate($saleItem)
         );
     }
+
+    public function test_inactive_products_cannot_be_allocated(): void
+    {
+        $this->product->update([
+            'is_active' => false,
+        ]);
+
+        $batch = $this->createBatch(
+            10,
+            600,
+            '2026-12-01'
+        );
+
+        $saleItem = $this->createSaleItem(2);
+
+        $service = new StockAllocationService();
+
+        try {
+            DB::transaction(
+                fn () => $service->allocate($saleItem)
+            );
+
+            $this->fail('Expected inactive product validation exception.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertEquals(
+            10,
+            (float) $batch->fresh()->remaining_quantity
+        );
+
+        $this->assertDatabaseMissing('sale_item_batch_allocations', [
+            'sale_item_id' => $saleItem->id,
+        ]);
+    }
 }
