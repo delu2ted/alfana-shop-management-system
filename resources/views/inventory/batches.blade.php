@@ -11,7 +11,7 @@
 <div class="batch-management-page">
 
     {{-- Statistics --}}
-    <div class="inventory-summary-grid">
+    <div class="batch-summary-grid">
 
         <div class="inventory-summary-card">
             <span>Total Batches</span>
