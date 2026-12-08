@@ -133,4 +133,22 @@ class SalesServiceTest extends TestCase
             $preparedItems[0]['total_price']
         );
     }
+
+    public function test_price_adjustment_requires_a_reason(): void
+    {
+        $items = [
+            [
+                'product_id' => $this->product->id,
+                'product_unit_id' => $this->pieceUnit->id,
+                'quantity' => 2,
+                'unit_selling_price' => 450,
+            ],
+        ];
+
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+    }
 }
