@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+
+
 class Sale extends Model
 {
     protected $fillable = [
@@ -17,6 +19,7 @@ class Sale extends Model
         'total_amount',
         'status',
         'notes',
+        'created_by',
     ];
 
     protected function casts(): array
