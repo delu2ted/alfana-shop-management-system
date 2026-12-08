@@ -264,4 +264,36 @@ class StockAllocationServiceTest extends TestCase
             'reference_id' => $saleItem->sale_id,
         ]);
     }
+
+    public function test_successful_allocation_creates_correct_stock_movement(): void
+    {
+        $batch = $this->createBatch(
+            10,
+            750,
+            '2026-12-01'
+        );
+
+        $saleItem = $this->createSaleItem(4);
+
+        $service = new StockAllocationService();
+
+        DB::transaction(
+            fn () => $service->allocate($saleItem)
+        );
+
+        $this->assertDatabaseHas('stock_movements', [
+            'product_id' => $this->product->id,
+            'stock_batch_id' => $batch->id,
+            'movement_type' => 'sale',
+            'quantity' => -4,
+            'unit_cost' => 750,
+            'reference_type' => 'sale',
+            'reference_id' => $saleItem->sale_id,
+        ]);
+
+        $this->assertEquals(
+            6,
+            (float) $batch->fresh()->remaining_quantity
+        );
+    }
 }
