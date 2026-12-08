@@ -127,6 +127,7 @@
                         <th>Remaining Qty</th>
                         <th>Unit Cost</th>
                         <th>Status</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
