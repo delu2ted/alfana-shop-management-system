@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Services\ActivityLog;
+use App\Models\ActivityLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
