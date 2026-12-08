@@ -10,10 +10,7 @@ use Illuminate\Validation\ValidationException;
 class SalesService
 {
     /**
-     * Validate sale items and calculate their quantities and prices.
-     *
-     * Conversion factors and default prices are retrieved from
-     * the database rather than trusted from the submitted form.
+     * Validate sale items and calculate quantities and prices.
      */
     public function prepareItems(array $items): array
     {
@@ -26,23 +23,38 @@ class SalesService
         $preparedItems = [];
 
         foreach ($items as $index => $item) {
-            $productId = $item['product_id'] ?? null;
-            $unitId = $item['product_unit_id'] ?? null;
-            $quantity = round((float) ($item['quantity'] ?? 0), 3);
-
-            if (!$productId || !$unitId) {
+            if (!is_array($item)) {
                 throw ValidationException::withMessages([
-                    "items.{$index}" => 'A product and selling unit are required.',
+                    "items.{$index}" => 'Invalid sale item information.',
                 ]);
             }
+
+            $productId = $item['product_id'] ?? null;
+            $unitId = $item['product_unit_id'] ?? null;
+            $quantityInput = $item['quantity'] ?? null;
+
+            if (!$this->isValidId($productId) || !$this->isValidId($unitId)) {
+                throw ValidationException::withMessages([
+                    "items.{$index}" => 'A valid product and selling unit are required.',
+                ]);
+            }
+
+            if (!$this->isPositiveNumber($quantityInput)) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.quantity" =>
+                        'Quantity must be a valid number greater than zero.',
+                ]);
+            }
+
+            $quantity = round((float) $quantityInput, 3);
 
             if ($quantity <= 0) {
                 throw ValidationException::withMessages([
-                    "items.{$index}.quantity" => 'Quantity must be greater than zero.',
+                    "items.{$index}.quantity" =>
+                        'Quantity must be greater than zero.',
                 ]);
             }
 
-            // Lock the product to protect inventory operations.
             $product = Product::query()
                 ->whereKey($productId)
                 ->lockForUpdate()
@@ -50,17 +62,18 @@ class SalesService
 
             if (!$product) {
                 throw ValidationException::withMessages([
-                    "items.{$index}.product_id" => 'The selected product does not exist.',
+                    "items.{$index}.product_id" =>
+                        'The selected product does not exist.',
                 ]);
             }
 
             if (!$product->is_active) {
                 throw ValidationException::withMessages([
-                    "items.{$index}.product_id" => 'This product is inactive.',
+                    "items.{$index}.product_id" =>
+                        'This product is inactive.',
                 ]);
             }
 
-            // Retrieve a selling unit belonging to the selected product.
             $unit = ProductUnit::query()
                 ->whereKey($unitId)
                 ->where('product_id', $product->id)
@@ -81,32 +94,47 @@ class SalesService
                 ]);
             }
 
-            $conversionFactor = round(
-                (float) $unit->conversion_factor,
-                3
-            );
+            $conversionFactor = (float) $unit->conversion_factor;
 
-            if ($conversionFactor <= 0) {
+            if (!$this->isPositiveNumber($conversionFactor)) {
                 throw ValidationException::withMessages([
                     "items.{$index}.product_unit_id" =>
                         'The unit has an invalid conversion factor.',
                 ]);
             }
 
-            // Use the database selling price as the default.
-            $originalPrice = round(
-                (float) $unit->selling_price,
-                2
-            );
+            $conversionFactor = round($conversionFactor, 3);
 
-            $finalPrice = array_key_exists('unit_selling_price', $item)
-                ? round((float) $item['unit_selling_price'], 2)
-                : $originalPrice;
+            $originalPrice = (float) $unit->selling_price;
 
-            if ($originalPrice <= 0 || $finalPrice <= 0) {
+            if (!$this->isPositiveNumber($originalPrice)) {
                 throw ValidationException::withMessages([
                     "items.{$index}.unit_selling_price" =>
-                        'Selling prices must be greater than zero.',
+                        'The default selling price must be greater than zero.',
+                ]);
+            }
+
+            $originalPrice = round($originalPrice, 2);
+
+            if (array_key_exists('unit_selling_price', $item)) {
+                $submittedPrice = $item['unit_selling_price'];
+
+                if (!$this->isPositiveNumber($submittedPrice)) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.unit_selling_price" =>
+                            'Selling price must be a valid number greater than zero.',
+                    ]);
+                }
+
+                $finalPrice = round((float) $submittedPrice, 2);
+            } else {
+                $finalPrice = $originalPrice;
+            }
+
+            if ($finalPrice <= 0) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.unit_selling_price" =>
+                        'Selling price must be greater than zero.',
                 ]);
             }
 
@@ -134,6 +162,13 @@ class SalesService
                 $quantity * $conversionFactor,
                 3
             );
+
+            if ($baseQuantity <= 0) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.quantity" =>
+                        'The calculated base quantity is invalid.',
+                ]);
+            }
 
             $totalPrice = round(
                 $quantity * $finalPrice,
@@ -168,5 +203,24 @@ class SalesService
         }
 
         return $preparedItems;
+    }
+
+    /**
+     * Check whether a value is a valid positive numeric value.
+     */
+    private function isPositiveNumber(mixed $value): bool
+    {
+        return is_numeric($value)
+            && is_finite((float) $value)
+            && (float) $value > 0;
+    }
+
+    /**
+     * Check whether an ID is a valid positive integer.
+     */
+    private function isValidId(mixed $value): bool
+    {
+        return filter_var($value, FILTER_VALIDATE_INT) !== false
+            && (int) $value > 0;
     }
 }
