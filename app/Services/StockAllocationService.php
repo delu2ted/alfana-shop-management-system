@@ -41,6 +41,17 @@ class StockAllocationService
             ->lockForUpdate()
             ->firstOrFail();
 
+        // Prevent the same sale item from being allocated more than once.
+        $alreadyAllocated = SaleItemBatchAllocation::query()
+            ->where('sale_item_id', $saleItem->id)
+            ->exists();
+
+        if ($alreadyAllocated) {
+            throw new \LogicException(
+                'Stock has already been allocated to this sale item.'
+            );
+        }
+
         // Retrieve eligible batches and lock them.
         $batchesQuery = StockBatch::query()
             ->where('product_id', $product->id)
