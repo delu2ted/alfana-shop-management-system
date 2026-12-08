@@ -630,4 +630,29 @@ public function test_negative_selling_price_is_rejected(): void
             'customer_id' => $customer->id,
         ]);
     }
+
+    public function test_sale_cannot_be_created_for_an_inactive_customer(): void
+    {
+        $this->createBatch(10, 300);
+
+        $customer = Customer::create([
+            'name' => 'Inactive Customer',
+            'notes' => 'Inactive customer for testing.',
+            'is_active' => false,
+        ]);
+
+        $this->expectException(ValidationException::class);
+
+        $this->salesService->createSale([
+            'customer_id' => $customer->id,
+            'items' => [
+                [
+                    'product_id' => $this->product->id,
+                    'product_unit_id' => $this->pieceUnit->id,
+                    'quantity' => 2,
+                ],
+            ],
+            'discount' => 0,
+        ]);
+    }
 }
