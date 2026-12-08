@@ -279,6 +279,132 @@ class InventoryController extends Controller
             'recentMovements'
         ));
 
-        
+        public function batches(Request $request)
+        {
+            $today = now()->toDateString();
+            $thirtyDaysFromNow = now()->addDays(30)->toDateString();
+
+            $query = StockBatch::query()
+                ->with([
+                    'product.category',
+                    'purchaseItem.purchase',
+                ])
+                ->whereHas('product');
+
+            // Search by product, SKU, batch number or purchase reference.
+            if ($request->filled('search')) {
+                $search = trim($request->search);
+
+                $query->where(function ($q) use ($search) {
+                    $q->where('batch_number', 'like', "%{$search}%")
+
+                        ->orWhereHas('product', function ($productQuery) use ($search) {
+                            $productQuery->where('name', 'like', "%{$search}%")
+                                ->orWhere('sku', 'like', "%{$search}%")
+                                ->orWhere('barcode', 'like', "%{$search}%");
+                        })
+
+                        ->orWhereHas('purchaseItem.purchase', function ($purchaseQuery) use ($search) {
+                            $purchaseQuery->where('purchase_number', 'like', "%{$search}%")
+                                ->orWhere('receipt_number', 'like', "%{$search}%")
+                                ->orWhere('wholesaler_name', 'like', "%{$search}%");
+                        });
+                });
+            }
+
+            // Filter by product.
+            if ($request->filled('product_id')) {
+                $query->where('product_id', $request->product_id);
+            }
+
+            // Filter by category.
+            if ($request->filled('category_id')) {
+                $categoryId = $request->category_id;
+
+                $query->whereHas('product', function ($q) use ($categoryId) {
+                    $q->where('category_id', $categoryId);
+                });
+            }
+
+            // Filter by batch status.
+            if ($request->filled('status')) {
+                switch ($request->status) {
+                    case 'depleted':
+                        $query->where('remaining_quantity', '<=', 0);
+                        break;
+
+                    case 'expired':
+                        $query->where('remaining_quantity', '>', 0)
+                            ->whereNotNull('expiry_date')
+                            ->whereDate('expiry_date', '<', $today);
+                        break;
+
+                    case 'expiring':
+                        $query->where('remaining_quantity', '>', 0)
+                            ->whereNotNull('expiry_date')
+                            ->whereDate('expiry_date', '>=', $today)
+                            ->whereDate('expiry_date', '<=', $thirtyDaysFromNow);
+                        break;
+
+                    case 'available':
+                        $query->where('remaining_quantity', '>', 0)
+                            ->where(function ($q) use ($thirtyDaysFromNow) {
+                                $q->whereNull('expiry_date')
+                                    ->orWhereDate('expiry_date', '>', $thirtyDaysFromNow);
+                            });
+                        break;
+                }
+            }
+
+            // Keep batches with the nearest expiry dates first.
+            $batches = $query
+                ->orderByRaw('CASE WHEN expiry_date IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('expiry_date')
+                ->orderByDesc('id')
+                ->paginate(15)
+                ->withQueryString();
+
+            $products = Product::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']);
+
+            $categories = Category::query()
+                ->orderBy('name')
+                ->get(['id', 'name']);
+
+            // Batch statistics.
+            $statistics = [
+                'total' => StockBatch::count(),
+
+                'available' => StockBatch::where('remaining_quantity', '>', 0)
+                    ->where(function ($q) use ($thirtyDaysFromNow) {
+                        $q->whereNull('expiry_date')
+                            ->orWhereDate('expiry_date', '>', $thirtyDaysFromNow);
+                    })
+                    ->count(),
+
+                'expiring' => StockBatch::where('remaining_quantity', '>', 0)
+                    ->whereNotNull('expiry_date')
+                    ->whereDate('expiry_date', '>=', $today)
+                    ->whereDate('expiry_date', '<=', $thirtyDaysFromNow)
+                    ->count(),
+
+                'expired' => StockBatch::where('remaining_quantity', '>', 0)
+                    ->whereNotNull('expiry_date')
+                    ->whereDate('expiry_date', '<', $today)
+                    ->count(),
+
+                'depleted' => StockBatch::where('remaining_quantity', '<=', 0)
+                    ->count(),
+            ];
+
+            return view('inventory.batches', compact(
+                'batches',
+                'products',
+                'categories',
+                'statistics'
+            ));
+        }
     }
 }
