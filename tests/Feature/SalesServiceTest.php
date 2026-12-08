@@ -68,7 +68,7 @@ class SalesServiceTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->salesService = new SalesService();
+        $this->salesService = app()->make(SalesService::class);
     }
 
     public function test_box_quantity_is_converted_into_base_units(): void
