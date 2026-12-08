@@ -52,6 +52,12 @@ class StockAllocationService
             );
         }
 
+        if (!$product->is_active) {
+            throw ValidationException::withMessages([
+                'items' => "The product {$product->name} is inactive and cannot be sold.",
+            ]);
+        }
+        
         // Retrieve eligible batches and lock them.
         $batchesQuery = StockBatch::query()
             ->where('product_id', $product->id)
