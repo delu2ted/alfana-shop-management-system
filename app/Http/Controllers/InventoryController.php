@@ -6,6 +6,9 @@ use App\Models\Product;
 use App\Models\StockBatch;
 use App\Models\StockMovement;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
+use App\Models\Category;
+
 
 class InventoryController extends Controller
 {
