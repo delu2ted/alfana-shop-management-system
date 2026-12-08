@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 use App\Models\StockBatch;
+use App\Models\Customer;
 
 
 class SalesServiceTest extends TestCase
