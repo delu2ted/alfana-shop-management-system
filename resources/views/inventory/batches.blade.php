@@ -206,7 +206,7 @@
                             </td>
 
                             <td>
-                                <span class="inventory-status {{ $statusClass }}">
+                                <span class="batch-status {{ $statusClass }}">
                                     {{ $status }}
                                 </span>
                             </td>
@@ -231,7 +231,7 @@
 
 
         {{-- Pagination --}}
-        <div class="inventory-pagination">
+        <div class="batch-pagination">
             {{ $batches->links() }}
         </div>
 
