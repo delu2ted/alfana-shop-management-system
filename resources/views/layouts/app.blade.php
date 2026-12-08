@@ -45,8 +45,13 @@
             </a>
 
             <a href="{{ route('inventory.index') }}"
-                class="menu-link {{ request()->routeIs('inventory.*') ? 'active' : '' }}">
-                Inventory
+                class="menu-link {{ request()->routeIs('inventory.index') ? 'active' : '' }}">
+                Inventory Overview
+            </a>
+
+            <a href="{{ route('inventory.batches') }}"
+                class="menu-link {{ request()->routeIs('inventory.batches') ? 'active' : '' }}">
+                Stock Batches
             </a>
 
             <a href="{{ route('purchases.index') }}"
