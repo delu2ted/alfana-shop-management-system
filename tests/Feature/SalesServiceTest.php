@@ -11,6 +11,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
+use App\Models\StockBatch;
+
 
 class SalesServiceTest extends TestCase
 {
@@ -68,7 +70,7 @@ class SalesServiceTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->salesService = app()->make(SalesService::class);
+        $this->salesService = app(SalesService::class);
     }
 
     public function test_box_quantity_is_converted_into_base_units(): void
