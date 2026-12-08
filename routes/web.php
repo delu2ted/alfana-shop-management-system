@@ -58,5 +58,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/inventory', [InventoryController::class, 'index'])
         ->name('inventory.index');
 
+    Route::get('/inventory/batches', [InventoryController::class, 'batches'])
+    ->name('inventory.batches');
+
+    
 });
 
