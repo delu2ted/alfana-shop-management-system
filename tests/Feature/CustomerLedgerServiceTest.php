@@ -80,6 +80,13 @@ class CustomerLedgerServiceTest extends TestCase
 
     public function test_customer_deposit_creates_credit_entry(): void
     {
+        DB::transaction(
+            fn () => $this->ledgerService->recordSaleDebit(
+                $this->customer,
+                $this->sale
+            )
+        );
+        
         $payment = Payment::create([
             'customer_id' => $this->customer->id,
             'payment_type' => 'deposit',
@@ -283,5 +290,5 @@ class CustomerLedgerServiceTest extends TestCase
         );
     }
 
-    
+
 }
