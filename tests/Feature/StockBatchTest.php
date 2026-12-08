@@ -73,7 +73,7 @@ class StockBatchTest extends TestCase
    {
        $product = $this->createProduct('Chinchin 100g');
 
-&#x20;       $this->createBatch($product);
+       $this->createBatch($product);
 
 &#x20;       $this->get(route('inventory.batches'))
 &#x20;           ->assertOk()
