@@ -91,4 +91,46 @@ class SalesServiceTest extends TestCase
         $this->assertEquals(20000, $preparedItems[0]['unit_selling_price']);
         $this->assertEquals(40000, $preparedItems[0]['total_price']);
     }
+
+    public function test_price_adjustment_records_original_price_and_reason(): void
+    {
+        $items = [
+            [
+                'product_id' => $this->product->id,
+                'product_unit_id' => $this->pieceUnit->id,
+                'quantity' => 4,
+                'unit_selling_price' => 450,
+                'price_adjustment_reason' => 'Special customer discount',
+            ],
+        ];
+
+        $preparedItems = DB::transaction(
+            fn () => $this->salesService->prepareItems($items)
+        );
+
+        $this->assertEquals(
+            500,
+            $preparedItems[0]['original_unit_selling_price']
+        );
+
+        $this->assertEquals(
+            450,
+            $preparedItems[0]['unit_selling_price']
+        );
+
+        $this->assertEquals(
+            'Special customer discount',
+            $preparedItems[0]['price_adjustment_reason']
+        );
+
+        $this->assertEquals(
+            $this->user->id,
+            $preparedItems[0]['price_adjusted_by']
+        );
+
+        $this->assertEquals(
+            1800,
+            $preparedItems[0]['total_price']
+        );
+    }
 }
