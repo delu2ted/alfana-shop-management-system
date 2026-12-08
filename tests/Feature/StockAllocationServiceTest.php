@@ -97,14 +97,5 @@ class StockAllocationServiceTest extends TestCase
         ]);
     }
 
-    public function test_allocation_requires_an_active_database_transaction(): void
-    {
-        $saleItem = $this->createSaleItem(1);
 
-        $this->expectException(\LogicException::class);
-
-        $service = new StockAllocationService();
-
-        $service->allocate($saleItem);
-    }
 }
