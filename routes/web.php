@@ -54,6 +54,9 @@ Route::middleware(['auth'])->group(function () {
         '/purchases/{purchase}/attachments/{attachment}',
         [PurchaseController::class, 'downloadAttachment']
         )->name('purchases.attachments.download');
-        
+    
+    Route::get('/inventory', [InventoryController::class, 'index'])
+        ->name('inventory.index');
+
 });
 
