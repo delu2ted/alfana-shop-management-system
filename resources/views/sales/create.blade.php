@@ -622,61 +622,61 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             const prepaidAmount = Math.max(
-    0,
-    Number(prepaidInput.value) || 0
-);
+                0,
+                Number(prepaidInput.value) || 0
+            );
 
-const paymentTotal = getPaymentTotal();
+            const paymentTotal = getPaymentTotal();
 
-const saleTotal = getSaleTotal();
+            const saleTotal = getSaleTotal();
 
-if (paymentTotal + prepaidAmount > saleTotal + 0.001) {
-    event.preventDefault();
-    alert('Payments and prepaid balance cannot exceed the sale total.');
-    return;
-}
+            if (paymentTotal + prepaidAmount > saleTotal + 0.001) {
+                event.preventDefault();
+                alert('Payments and prepaid balance cannot exceed the sale total.');
+                return;
+            }
 
-const prepaidField = document.createElement('input');
+            const prepaidField = document.createElement('input');
 
-prepaidField.type = 'hidden';
-prepaidField.name = 'prepaid_amount';
-prepaidField.value = prepaidAmount;
+            prepaidField.type = 'hidden';
+            prepaidField.name = 'prepaid_amount';
+            prepaidField.value = prepaidAmount;
 
-salesForm.appendChild(prepaidField);
+            salesForm.appendChild(prepaidField);
 
-paymentRows.querySelectorAll('.payment-row').forEach((row, index) => {
+            paymentRows.querySelectorAll('.payment-row').forEach((row, index) => {
 
-    const amount = Number(
-        row.querySelector('.payment-amount').value
-    ) || 0;
+                const amount = Number(
+                    row.querySelector('.payment-amount').value
+                ) || 0;
 
-    if (amount <= 0) {
-        return;
-    }
+                if (amount <= 0) {
+                    return;
+                }
 
-    const method = row.querySelector('.payment-method').value;
+                const method = row.querySelector('.payment-method').value;
 
-    const reference = row.querySelector('.payment-reference').value;
+                const reference = row.querySelector('.payment-reference').value;
 
-    const fields = [
-        ['payment_method', method],
-        ['amount', amount],
-        ['reference', reference]
-    ];
+                const fields = [
+                    ['payment_method', method],
+                    ['amount', amount],
+                    ['reference', reference]
+                ];
 
-    fields.forEach(([name, value]) => {
+                fields.forEach(([name, value]) => {
 
-        const input = document.createElement('input');
+                    const input = document.createElement('input');
 
-        input.type = 'hidden';
-        input.name = `payments[${index}][${name}]`;
-        input.value = value;
+                    input.type = 'hidden';
+                    input.name = `payments[${index}][${name}]`;
+                    input.value = value;
 
-        salesForm.appendChild(input);
+                    salesForm.appendChild(input);
 
-    });
+                });
 
-});
+            });
         });
 
         document.getElementById('submitSale').disabled = true;
