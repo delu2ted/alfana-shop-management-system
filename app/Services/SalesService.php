@@ -116,7 +116,7 @@ public function createSale(array $data): Sale
             $data['payments'] ?? [],
             (float) ($data['prepaid_amount'] ?? 0)
         );
-        
+
         // Record activity.
         ActivityLogger::log(
             'sale_created',
@@ -138,6 +138,8 @@ public function createSale(array $data): Sale
             'items.product',
             'items.productUnit',
             'items.batchAllocations',
+            'payments',
+            'paymentAllocations.payment',
         ]);
     });
 }
