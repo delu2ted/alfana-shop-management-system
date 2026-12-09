@@ -21,46 +21,105 @@ class SalesController extends Controller
      * Display sales history.
      */
     public function index(Request $request)
-    {
-        $query = Sale::with(['customer', 'creator'])
-            ->withCount('items');
+{
+    $today = now()->toDateString();
 
-        if ($request->filled('search')) {
-            $search = $request->search;
+    // Sales history
+    $query = Sale::with(['customer', 'creator'])
+        ->withCount('items')
+        ->withSum('paymentAllocations as paid_amount', 'amount');
 
-            $query->where(function ($q) use ($search) {
-                $q->where('sale_number', 'like', "%{$search}%")
-                    ->orWhereHas('customer', function ($customerQuery) use ($search) {
-                        $customerQuery->where('name', 'like', "%{$search}%");
-                    });
-            });
-        }
+    if ($request->filled('search')) {
+        $search = trim($request->search);
 
-        if ($request->filled('date_from')) {
-            $query->whereDate('sold_at', '>=', $request->date_from);
-        }
-
-        if ($request->filled('date_to')) {
-            $query->whereDate('sold_at', '<=', $request->date_to);
-        }
-
-        $sales = $query
-            ->latest('sold_at')
-            ->latest('id')
-            ->paginate(15)
-            ->withQueryString();
-
-        $totalSales = Sale::where('status', 'completed')->count();
-
-        $totalRevenue = Sale::where('status', 'completed')
-            ->sum('total_amount');
-
-        return view('sales.index', compact(
-            'sales',
-            'totalSales',
-            'totalRevenue'
-        ));
+        $query->where(function ($q) use ($search) {
+            $q->where('sale_number', 'like', "%{$search}%")
+                ->orWhereHas('customer', function ($customerQuery) use ($search) {
+                    $customerQuery->where('name', 'like', "%{$search}%");
+                });
+        });
     }
+
+    if ($request->filled('date_from')) {
+        $query->whereDate('sold_at', '>=', $request->date_from);
+    }
+
+    if ($request->filled('date_to')) {
+        $query->whereDate('sold_at', '<=', $request->date_to);
+    }
+
+    $sales = $query
+        ->latest('sold_at')
+        ->latest('id')
+        ->paginate(15)
+        ->withQueryString();
+
+    // Only completed sales contribute to revenue.
+    $completedSales = Sale::where('status', 'completed');
+
+    // Today's sales count.
+    $todaySales = (clone $completedSales)
+        ->whereDate('sold_at', $today)
+        ->count();
+
+    // Today's revenue.
+    $todayRevenue = (clone $completedSales)
+        ->whereDate('sold_at', $today)
+        ->sum('total_amount');
+
+    // Total completed sales.
+    $totalSales = (clone $completedSales)->count();
+
+    // Total revenue.
+    $totalRevenue = (clone $completedSales)->sum('total_amount');
+
+    // Actual payments received today.
+    // Deposits count when received, not when later applied.
+    $paymentsReceivedToday = Payment::whereIn('payment_type', [
+        'sale_payment',
+        'deposit',
+    ])
+        ->whereDate('paid_at', $today)
+        ->sum('amount');
+
+    // Calculate outstanding balances using actual allocations.
+    $allocationTotals = DB::table('payment_allocations')
+        ->select('sale_id')
+        ->selectRaw('SUM(amount) as paid_amount')
+        ->groupBy('sale_id');
+
+    $outstandingBalance = (clone $completedSales)
+        ->leftJoinSub(
+            $allocationTotals,
+            'allocation_totals',
+            function ($join) {
+                $join->on('sales.id', '=', 'allocation_totals.sale_id');
+            }
+        )
+        ->selectRaw('
+            COALESCE(
+                SUM(
+                    GREATEST(
+                        sales.total_amount -
+                        COALESCE(allocation_totals.paid_amount, 0),
+                        0
+                    )
+                ),
+                0
+            ) as outstanding
+        ')
+        ->value('outstanding');
+
+    return view('sales.index', compact(
+        'sales',
+        'todaySales',
+        'todayRevenue',
+        'paymentsReceivedToday',
+        'outstandingBalance',
+        'totalSales',
+        'totalRevenue'
+    ));
+}
 
     /**
      * Display the sales creation page.
