@@ -269,13 +269,24 @@ document.addEventListener('DOMContentLoaded', function () {
     const discountInput = document.getElementById('discount');
     const salesForm = document.getElementById('salesForm');
 
+    const paymentRows = document.getElementById('paymentRows');
+    const addPaymentRow = document.getElementById('addPaymentRow');
+    const prepaidInput = document.getElementById('prepaid_amount');
+    const customerSelect = document.getElementById('customer_id');
+    const submitButton = document.getElementById('submitSale');
+
     const searchUrl = @json(route('sales.search-products'));
 
     let cart = [];
     let searchTimer = null;
 
+    // ========================================
+    // GENERAL HELPERS
+    // ========================================
+
     function money(amount) {
-        return 'RWF ' + Number(amount).toLocaleString('en-US', {
+        return 'RWF ' + Number(amount || 0).toLocaleString('en-US', {
+            minimumFractionDigits: 0,
             maximumFractionDigits: 2
         });
     }
@@ -292,23 +303,42 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function addHiddenField(name, value) {
+        const input = document.createElement('input');
+
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+
+        salesForm.appendChild(input);
+    }
+
+    // ========================================
+    // PRODUCT SEARCH
+    // ========================================
+
     searchInput.addEventListener('input', function () {
+
         clearTimeout(searchTimer);
 
         const search = this.value.trim();
 
-        if (search.length < 1) {
+        if (!search) {
             resultsContainer.innerHTML = '';
             return;
         }
 
-        searchTimer = setTimeout(() => searchProducts(search), 300);
+        searchTimer = setTimeout(() => {
+            searchProducts(search);
+        }, 300);
     });
 
     async function searchProducts(search) {
-        resultsContainer.innerHTML = '<p>Searching...</p>';
+
+        resultsContainer.innerHTML = '<p>Searching products...</p>';
 
         try {
+
             const response = await fetch(
                 searchUrl + '?search=' + encodeURIComponent(search),
                 {
@@ -332,97 +362,122 @@ document.addEventListener('DOMContentLoaded', function () {
 
             resultsContainer.innerHTML = products.map(product => `
                 <div class="sales-search-item">
+
                     <div>
                         <strong>${escapeHtml(product.name)}</strong>
+
                         <small>
                             SKU: ${escapeHtml(product.sku || 'N/A')}
-                            | Stock: ${Number(product.available_stock).toLocaleString()}
+                            | Available stock:
+                            ${Number(product.available_stock).toLocaleString()}
                         </small>
                     </div>
 
                     <button
                         type="button"
                         class="secondary-button"
-                        data-product-id="${product.id}"
-                    >
+                        data-product-id="${product.id}">
                         Select
                     </button>
+
                 </div>
             `).join('');
 
             resultsContainer.querySelectorAll('[data-product-id]')
                 .forEach(button => {
+
                     button.addEventListener('click', function () {
+
                         const product = products.find(
                             item => item.id == this.dataset.productId
                         );
 
-                        addProduct(product);
+                        if (product) {
+                            addProduct(product);
+                        }
+
                     });
+
                 });
 
         } catch (error) {
+
             resultsContainer.innerHTML =
                 '<p class="error-message">Unable to search products. Please try again.</p>';
+
         }
     }
 
+    // ========================================
+    // SHOPPING CART
+    // ========================================
+
     function addProduct(product) {
+
         if (!product.units || product.units.length === 0) {
             alert('This product has no active selling units.');
             return;
         }
 
+        const defaultUnit = product.units[0];
+
         const existing = cart.find(item =>
             item.product_id === product.id &&
-            item.product_unit_id === product.units[0].id
+            item.product_unit_id === defaultUnit.id
         );
 
         if (existing) {
+
             existing.quantity += 1;
+
         } else {
+
             cart.push({
                 product_id: product.id,
                 product_name: product.name,
                 available_stock: Number(product.available_stock),
                 units: product.units,
-                product_unit_id: product.units[0].id,
+                product_unit_id: defaultUnit.id,
                 quantity: 1,
-                unit_selling_price: Number(product.units[0].selling_price),
-                original_price: Number(product.units[0].selling_price),
+                unit_selling_price: Number(defaultUnit.selling_price),
+                original_price: Number(defaultUnit.selling_price),
                 price_adjustment_reason: ''
             });
+
         }
 
         renderCart();
     }
 
     function renderCart() {
+
         if (!cart.length) {
+
             cartContainer.innerHTML = `
-                <tr id="emptyCart">
+                <tr>
                     <td colspan="6" class="empty-table">
                         No products added yet.
                     </td>
                 </tr>
             `;
 
-            updateTotals();
+            updateAllTotals();
             return;
         }
 
         cartContainer.innerHTML = cart.map((item, index) => {
+
             const unitOptions = item.units.map(unit => `
                 <option
                     value="${unit.id}"
-                    ${unit.id == item.product_unit_id ? 'selected' : ''}
-                >
+                    ${unit.id == item.product_unit_id ? 'selected' : ''}>
                     ${escapeHtml(unit.unit_name)}
                 </option>
             `).join('');
 
             return `
                 <tr>
+
                     <td>
                         <strong>${escapeHtml(item.product_name)}</strong>
                         <br>
@@ -433,10 +488,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     </td>
 
                     <td>
-                        <select
-                            class="cart-unit"
-                            data-index="${index}"
-                        >
+                        <select class="cart-unit" data-index="${index}">
                             ${unitOptions}
                         </select>
                     </td>
@@ -448,8 +500,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             data-index="${index}"
                             min="0.001"
                             step="0.001"
-                            value="${item.quantity}"
-                        >
+                            value="${item.quantity}">
                     </td>
 
                     <td>
@@ -459,8 +510,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             data-index="${index}"
                             min="0"
                             step="0.01"
-                            value="${item.unit_selling_price}"
-                        >
+                            value="${item.unit_selling_price}">
 
                         <input
                             type="text"
@@ -468,33 +518,37 @@ document.addEventListener('DOMContentLoaded', function () {
                             data-index="${index}"
                             maxlength="500"
                             placeholder="Reason if price changed"
-                            value="${escapeHtml(item.price_adjustment_reason)}"
-                        >
+                            value="${escapeHtml(item.price_adjustment_reason)}">
                     </td>
 
-                    <td>${money(item.quantity * item.unit_selling_price)}</td>
+                    <td>
+                        ${money(item.quantity * item.unit_selling_price)}
+                    </td>
 
                     <td>
                         <button
                             type="button"
                             class="remove-cart-item"
-                            data-index="${index}"
-                        >
+                            data-index="${index}">
                             Remove
                         </button>
                     </td>
+
                 </tr>
             `;
+
         }).join('');
 
         bindCartEvents();
-        updateTotals();
+        updateAllTotals();
     }
 
     function bindCartEvents() {
 
         document.querySelectorAll('.cart-unit').forEach(select => {
+
             select.addEventListener('change', function () {
+
                 const item = cart[this.dataset.index];
 
                 const unit = item.units.find(
@@ -506,330 +560,464 @@ document.addEventListener('DOMContentLoaded', function () {
                 item.product_unit_id = unit.id;
                 item.unit_selling_price = Number(unit.selling_price);
                 item.original_price = Number(unit.selling_price);
+                item.price_adjustment_reason = '';
 
                 renderCart();
+
             });
+
         });
 
         document.querySelectorAll('.cart-quantity').forEach(input => {
+
             input.addEventListener('input', function () {
+
                 const item = cart[this.dataset.index];
+
                 item.quantity = Number(this.value);
+
                 updateRowTotal(this.dataset.index);
-                updateTotals();
+                updateAllTotals();
+
             });
+
         });
 
         document.querySelectorAll('.cart-price').forEach(input => {
+
             input.addEventListener('input', function () {
+
                 const item = cart[this.dataset.index];
+
                 item.unit_selling_price = Number(this.value);
+
                 updateRowTotal(this.dataset.index);
-                updateTotals();
+                updateAllTotals();
+
             });
+
         });
 
         document.querySelectorAll('.cart-reason').forEach(input => {
+
             input.addEventListener('input', function () {
-                cart[this.dataset.index].price_adjustment_reason = this.value;
+
+                cart[this.dataset.index].price_adjustment_reason =
+                    this.value;
+
             });
+
         });
 
         document.querySelectorAll('.remove-cart-item').forEach(button => {
+
             button.addEventListener('click', function () {
+
                 cart.splice(this.dataset.index, 1);
+
                 renderCart();
+
             });
+
         });
+
     }
 
     function updateRowTotal(index) {
-        const row = cartContainer.querySelectorAll('tr')[index];
 
-        if (!row) return;
+        const rows = cartContainer.querySelectorAll('tr');
+        const row = rows[index];
+
+        if (!row || !cart[index]) return;
 
         const item = cart[index];
+
         row.cells[4].textContent = money(
             item.quantity * item.unit_selling_price
         );
+
     }
 
-    function updateTotals() {
-        const subtotal = cart.reduce((sum, item) => {
-            return sum + (item.quantity * item.unit_selling_price);
+    // ========================================
+    // SALES TOTALS
+    // ========================================
+
+    function getSubtotal() {
+
+        return cart.reduce((sum, item) => {
+
+            return sum +
+                (item.quantity * item.unit_selling_price);
+
         }, 0);
 
-        const discount = Math.max(0, Number(discountInput.value) || 0);
-        const total = Math.max(0, subtotal - discount);
-
-        document.getElementById('subtotalDisplay').textContent = money(subtotal);
-        document.getElementById('totalDisplay').textContent = money(total);
     }
 
-    discountInput.addEventListener('input', updateTotals);
+    function getSaleTotal() {
+
+        const subtotal = getSubtotal();
+
+        const discount = Math.max(
+            0,
+            Number(discountInput.value) || 0
+        );
+
+        return Math.max(0, subtotal - discount);
+
+    }
+
+    function getPaymentTotal() {
+
+        return Array.from(
+            paymentRows.querySelectorAll('.payment-amount')
+        ).reduce((sum, input) => {
+
+            return sum + Math.max(
+                0,
+                Number(input.value) || 0
+            );
+
+        }, 0);
+
+    }
+
+    function getPrepaidAmount() {
+
+        return Math.max(
+            0,
+            Number(prepaidInput.value) || 0
+        );
+
+    }
+
+    function updateAllTotals() {
+
+        const subtotal = getSubtotal();
+        const total = getSaleTotal();
+
+        document.getElementById('subtotalDisplay').textContent =
+            money(subtotal);
+
+        document.getElementById('totalDisplay').textContent =
+            money(total);
+
+        updatePaymentSummary();
+
+    }
+
+    // ========================================
+    // PAYMENT SUMMARY
+    // ========================================
+
+    function updatePaymentSummary() {
+
+        const total = getSaleTotal();
+        const payments = getPaymentTotal();
+        const prepaid = getPrepaidAmount();
+
+        const remaining = Math.max(
+            0,
+            total - payments - prepaid
+        );
+
+        document.getElementById('paymentSaleTotal').textContent =
+            money(total);
+
+        document.getElementById('newPaymentsTotal').textContent =
+            money(payments);
+
+        document.getElementById('prepaidAppliedDisplay').textContent =
+            money(prepaid);
+
+        document.getElementById('remainingPaymentBalance').textContent =
+            money(remaining);
+
+    }
+
+    discountInput.addEventListener('input', updateAllTotals);
+    prepaidInput.addEventListener('input', updatePaymentSummary);
+
+    // ========================================
+    // PAYMENT ROWS
+    // ========================================
+
+    function bindPaymentEvents() {
+
+        paymentRows.querySelectorAll(
+            '.payment-amount, .payment-method, .payment-reference'
+        ).forEach(input => {
+
+            input.addEventListener('input', updatePaymentSummary);
+            input.addEventListener('change', updatePaymentSummary);
+
+        });
+
+        paymentRows.querySelectorAll('.remove-payment-row')
+            .forEach(button => {
+
+                button.onclick = function () {
+
+                    if (paymentRows.children.length === 1) {
+
+                        alert('Keep at least one payment row.');
+                        return;
+
+                    }
+
+                    this.closest('.payment-row').remove();
+
+                    bindPaymentEvents();
+                    updatePaymentSummary();
+
+                };
+
+            });
+
+    }
+
+    addPaymentRow.addEventListener('click', function () {
+
+        const row = document.createElement('div');
+
+        row.className = 'payment-row';
+
+        row.innerHTML = `
+            <div class="form-group">
+
+                <label>Payment Method</label>
+
+                <select class="payment-method">
+                    <option value="cash">Cash</option>
+                    <option value="momo">Mobile Money (MOMO)</option>
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Amount (RWF)</label>
+
+                <input
+                    type="number"
+                    class="payment-amount"
+                    min="0"
+                    step="0.01"
+                    placeholder="Enter amount">
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Reference</label>
+
+                <input
+                    type="text"
+                    class="payment-reference"
+                    maxlength="255"
+                    placeholder="Optional reference">
+
+            </div>
+
+            <button
+                type="button"
+                class="remove-payment-row">
+                Remove
+            </button>
+        `;
+
+        paymentRows.appendChild(row);
+
+        bindPaymentEvents();
+        updatePaymentSummary();
+
+    });
+
+    bindPaymentEvents();
+
+    // ========================================
+    // FORM SUBMISSION
+    // ========================================
 
     salesForm.addEventListener('submit', function (event) {
 
+        event.preventDefault();
+
         if (!cart.length) {
-            event.preventDefault();
+
             alert('Please add at least one product.');
             return;
+
         }
 
-        let invalid = false;
+        const subtotal = getSubtotal();
+        const discount = Number(discountInput.value) || 0;
+        const total = getSaleTotal();
 
-        cart.forEach(item => {
-            if (
-                !Number.isFinite(item.quantity) ||
-                item.quantity <= 0 ||
-                !Number.isFinite(item.unit_selling_price) ||
-                item.unit_selling_price < 0
-            ) {
-                invalid = true;
-            }
+        if (cart.some(item =>
+            !Number.isFinite(item.quantity) ||
+            item.quantity <= 0 ||
+            !Number.isFinite(item.unit_selling_price) ||
+            item.unit_selling_price < 0
+        )) {
 
-            if (
-                item.unit_selling_price !== item.original_price &&
-                !item.price_adjustment_reason.trim()
-            ) {
-                invalid = true;
-            }
+            alert('Please check all product quantities and prices.');
+            return;
+
+        }
+
+        if (discount < 0 || discount > subtotal) {
+
+            alert('The discount cannot exceed the subtotal.');
+            return;
+
+        }
+
+        const invalidPriceAdjustment = cart.some(item => {
+
+            return item.unit_selling_price !== item.original_price &&
+                !item.price_adjustment_reason.trim();
+
         });
 
-        if (invalid) {
-            event.preventDefault();
-            alert('Check quantities and prices. A reason is required for every adjusted price.');
+        if (invalidPriceAdjustment) {
+
+            alert('Please provide a reason for every adjusted product price.');
             return;
+
         }
 
-        cart.forEach((item, index) => {
-            const fields = [
-                ['product_id', item.product_id],
-                ['product_unit_id', item.product_unit_id],
-                ['quantity', item.quantity],
-                ['unit_selling_price', item.unit_selling_price],
-                ['price_adjustment_reason', item.price_adjustment_reason]
-            ];
+        const payments = [];
 
-        
+        for (const row of paymentRows.querySelectorAll('.payment-row')) {
 
-            fields.forEach(([name, value]) => {
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = `items[${index}][${name}]`;
-                input.value = value;
-                salesForm.appendChild(input);
+            const amountInput = row.querySelector('.payment-amount');
+            const amountText = amountInput.value.trim();
+            const amount = Number(amountText);
+
+            if (!amountText) continue;
+
+            if (!Number.isFinite(amount) || amount <= 0) {
+
+                alert('Enter a valid positive payment amount.');
+                return;
+
+            }
+
+            payments.push({
+                payment_method: row.querySelector('.payment-method').value,
+                amount: amount,
+                reference: row.querySelector('.payment-reference').value
             });
 
-            const prepaidAmount = Math.max(
-                0,
-                Number(prepaidInput.value) || 0
+        }
+
+        const prepaid = getPrepaidAmount();
+        const paymentTotal = payments.reduce(
+            (sum, payment) => sum + payment.amount,
+            0
+        );
+
+        if (paymentTotal + prepaid > total + 0.001) {
+
+            alert('Payments and prepaid balance cannot exceed the sale total.');
+            return;
+
+        }
+
+        if (prepaid > 0 && !customerSelect.value) {
+
+            alert('Select a registered customer to apply a prepaid balance.');
+            return;
+
+        }
+
+        const remaining = total - paymentTotal - prepaid;
+
+        if (remaining > 0.001 && !customerSelect.value) {
+
+            alert('A walk-in sale must be fully paid. Select a registered customer to record an outstanding balance.');
+            return;
+
+        }
+
+        // Remove previously generated fields before rebuilding.
+        salesForm.querySelectorAll('.generated-sale-field')
+            .forEach(field => field.remove());
+
+        function addSaleField(name, value) {
+
+            const input = document.createElement('input');
+
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value;
+            input.classList.add('generated-sale-field');
+
+            salesForm.appendChild(input);
+
+        }
+
+        // Add cart items exactly once.
+        cart.forEach((item, index) => {
+
+            addSaleField(
+                `items[${index}][product_id]`,
+                item.product_id
             );
 
-            const paymentTotal = getPaymentTotal();
+            addSaleField(
+                `items[${index}][product_unit_id]`,
+                item.product_unit_id
+            );
 
-            const saleTotal = getSaleTotal();
+            addSaleField(
+                `items[${index}][quantity]`,
+                item.quantity
+            );
 
-            if (paymentTotal + prepaidAmount > saleTotal + 0.001) {
-                event.preventDefault();
-                alert('Payments and prepaid balance cannot exceed the sale total.');
-                return;
-            }
+            addSaleField(
+                `items[${index}][unit_selling_price]`,
+                item.unit_selling_price
+            );
 
-            const prepaidField = document.createElement('input');
+            addSaleField(
+                `items[${index}][price_adjustment_reason]`,
+                item.price_adjustment_reason
+            );
 
-            prepaidField.type = 'hidden';
-            prepaidField.name = 'prepaid_amount';
-            prepaidField.value = prepaidAmount;
-
-            salesForm.appendChild(prepaidField);
-
-            paymentRows.querySelectorAll('.payment-row').forEach((row, index) => {
-
-                const amount = Number(
-                    row.querySelector('.payment-amount').value
-                ) || 0;
-
-                if (amount <= 0) {
-                    return;
-                }
-
-                const method = row.querySelector('.payment-method').value;
-
-                const reference = row.querySelector('.payment-reference').value;
-
-                const fields = [
-                    ['payment_method', method],
-                    ['amount', amount],
-                    ['reference', reference]
-                ];
-
-                fields.forEach(([name, value]) => {
-
-                    const input = document.createElement('input');
-
-                    input.type = 'hidden';
-                    input.name = `payments[${index}][${name}]`;
-                    input.value = value;
-
-                    salesForm.appendChild(input);
-
-                });
-
-            });
         });
 
-        document.getElementById('submitSale').disabled = true;
-        document.getElementById('submitSale').textContent = 'Processing...';
-    });
+        // Add payment information exactly once.
+        addSaleField('prepaid_amount', prepaid);
 
-    // ========================================
-// PAYMENT ROWS
-// ========================================
+        payments.forEach((payment, index) => {
 
-const paymentRows = document.getElementById('paymentRows');
-const addPaymentRow = document.getElementById('addPaymentRow');
-const prepaidInput = document.getElementById('prepaid_amount');
+            addSaleField(
+                `payments[${index}][payment_method]`,
+                payment.payment_method
+            );
 
-function getSaleTotal() {
-    const subtotal = cart.reduce((sum, item) => {
-        return sum + item.quantity * item.unit_selling_price;
-    }, 0);
+            addSaleField(
+                `payments[${index}][amount]`,
+                payment.amount
+            );
 
-    const discount = Math.max(
-        0,
-        Number(discountInput.value) || 0
-    );
+            addSaleField(
+                `payments[${index}][reference]`,
+                payment.reference
+            );
 
-    return Math.max(0, subtotal - discount);
-}
+        });
 
-function getPaymentTotal() {
-    return Array.from(
-        paymentRows.querySelectorAll('.payment-amount')
-    ).reduce((sum, input) => {
-        return sum + Math.max(0, Number(input.value) || 0);
-    }, 0);
-}
+        submitButton.disabled = true;
+        submitButton.textContent = 'Processing Sale...';
 
-function updatePaymentSummary() {
-
-    const total = getSaleTotal();
-    const payments = getPaymentTotal();
-
-    const prepaid = Math.max(
-        0,
-        Number(prepaidInput.value) || 0
-    );
-
-    const remaining = Math.max(
-        0,
-        total - payments - prepaid
-    );
-
-    document.getElementById('paymentSaleTotal').textContent =
-        money(total);
-
-    document.getElementById('newPaymentsTotal').textContent =
-        money(payments);
-
-    document.getElementById('prepaidAppliedDisplay').textContent =
-        money(prepaid);
-
-    document.getElementById('remainingPaymentBalance').textContent =
-        money(remaining);
-}
-
-function bindPaymentEvents() {
-
-    paymentRows.querySelectorAll(
-        '.payment-amount, .payment-method, .payment-reference'
-    ).forEach(input => {
-
-        input.addEventListener('input', updatePaymentSummary);
-        input.addEventListener('change', updatePaymentSummary);
+        HTMLFormElement.prototype.submit.call(salesForm);
 
     });
 
-    paymentRows.querySelectorAll('.remove-payment-row')
-        .forEach(button => {
-
-            button.onclick = function () {
-
-                if (paymentRows.children.length === 1) {
-                    alert('Keep at least one payment row.');
-                    return;
-                }
-
-                this.closest('.payment-row').remove();
-
-                bindPaymentEvents();
-                updatePaymentSummary();
-            };
-        });
-}
-
-addPaymentRow.addEventListener('click', function () {
-
-    const row = document.createElement('div');
-
-    row.className = 'payment-row';
-
-    row.innerHTML = 
-        <div class="form-group">
-            <label>Payment Method</label>
-            <select class="payment-method">
-                <option value="cash">Cash</option>
-                <option value="momo">Mobile Money (MOMO)</option>
-            </select>
-        </div>
-
-        <div class="form-group">
-            <label>Amount (RWF)</label>
-            <input
-                type="number"
-                class="payment-amount"
-                min="0.01"
-                step="0.01"
-                placeholder="Enter amount"
-            >
-        </div>
-
-        <div class="form-group">
-            <label>Reference</label>
-            <input
-                type="text"
-                class="payment-reference"
-                maxlength="255"
-                placeholder="Optional reference"
-            >
-        </div>
-
-        <button type="button" class="remove-payment-row">
-            Remove
-        </button>
-    ;
-
-    paymentRows.appendChild(row);
-
-    bindPaymentEvents();
-    updatePaymentSummary();
-});
-
-prepaidInput.addEventListener('input', updatePaymentSummary);
-
-discountInput.addEventListener('input', updatePaymentSummary);
-
-// Refresh payment totals whenever cart changes.
-const originalRenderCart = renderCart;
-
-renderCart = function () {
-    originalRenderCart();
-    updatePaymentSummary();
-};
-
-bindPaymentEvents();
-updatePaymentSummary();
+    // Initial calculations.
+    updateAllTotals();
 
 });
 </script>
