@@ -88,5 +88,7 @@ Route::middleware(['auth'])->group(function () {
         '/customers/{customer}/deposits',
         [CustomersController::class, 'storeDeposit']
     )->name('customers.deposits.store');
+
+    
 });
 

@@ -59,7 +59,8 @@
                 Purchases
             </a>
 
-            <a href="#" class="menu-link">
+            <a href="{{ route('customers.index') }}"
+                class="menu-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
                 Customers
             </a>
 
