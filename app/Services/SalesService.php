@@ -95,6 +95,13 @@ public function createSale(array $data): Sale
             'status' => 'completed',
             'notes' => $data['notes'] ?? null,
         ]);
+        // Record the sale as a debit in the customer's ledger.
+        if ($customer) {
+            $this->customerLedgerService->recordSaleDebit(
+                $customer,
+                $sale
+            );
+        }
 
         // Create sale items and allocate stock.
         foreach ($items as $itemData) {
