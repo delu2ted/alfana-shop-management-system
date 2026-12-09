@@ -3738,3 +3738,58 @@
     color: #A51D3D;
 }
 
+/* =====================================
+   SALES RECEIPT PAYMENT DETAILS
+===================================== */
+
+.receipt-section-title,
+.receipt-payment-section h3 {
+    color: var(--burgundy);
+    margin: 25px 0 15px;
+}
+
+.receipt-payment-section {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.receipt-payment-section h4 {
+    color: var(--burgundy-dark);
+    margin: 20px 0 12px;
+}
+
+.outstanding-amount {
+    color: #A51D3D;
+}
+
+.paid-amount {
+    color: #217346;
+}
+
+.receipt-notes {
+    margin-top: 25px;
+    padding: 15px;
+    background: #FFFCFD;
+    border-radius: 8px;
+}
+
+.receipt-notes p {
+    margin-top: 8px;
+    color: var(--text-muted);
+}
+
+@media print {
+    .receipt-payment-section {
+        break-inside: avoid;
+    }
+
+    .receipt-card table {
+        width: 100%;
+    }
+
+    .receipt-card {
+        padding: 10px;
+    }
+}
+
