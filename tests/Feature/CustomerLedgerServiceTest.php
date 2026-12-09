@@ -293,5 +293,89 @@ class CustomerLedgerServiceTest extends TestCase
         );
     }
 
+    public function test_duplicate_sale_debit_is_rejected(): void
+{
+    DB::transaction(function () {
+        $this->ledgerService->recordSaleDebit(
+            $this->customer,
+            $this->sale
+        );
+    });
+
+    $this->expectException(ValidationException::class);
+
+    DB::transaction(function () {
+        $this->ledgerService->recordSaleDebit(
+            $this->customer,
+            $this->sale
+        );
+    });
+}
+
+public function test_duplicate_payment_ledger_entry_is_rejected(): void
+    {
+        $payment = Payment::create([
+            'customer_id' => $this->customer->id,
+            'payment_type' => 'deposit',
+            'payment_method' => 'cash',
+            'amount' => 10000,
+            'paid_at' => now(),
+        ]);
+
+        DB::transaction(function () use ($payment) {
+            $this->ledgerService->recordDeposit(
+                $this->customer,
+                $payment
+            );
+        });
+
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(function () use ($payment) {
+            $this->ledgerService->recordDeposit(
+                $this->customer,
+                $payment
+            );
+        });
+    }
+
+public function test_available_credit_is_zero_when_customer_owes_money(): void
+    {
+        DB::transaction(function () {
+            $this->ledgerService->recordSaleDebit(
+                $this->customer,
+                $this->sale
+            );
+        });
+
+        $this->assertEquals(
+            0,
+            $this->ledgerService->getAvailableCredit($this->customer)
+        );
+    }
+
+public function test_available_credit_returns_customer_prepaid_balance(): void
+    {
+        $payment = Payment::create([
+            'customer_id' => $this->customer->id,
+            'payment_type' => 'deposit',
+            'payment_method' => 'cash',
+            'amount' => 70000,
+            'paid_at' => now(),
+        ]);
+
+        DB::transaction(function () use ($payment) {
+            $this->ledgerService->recordDeposit(
+                $this->customer,
+                $payment
+            );
+        });
+
+        $this->assertEquals(
+            70000,
+            $this->ledgerService->getAvailableCredit($this->customer)
+        );
+    }
+
 
 }
