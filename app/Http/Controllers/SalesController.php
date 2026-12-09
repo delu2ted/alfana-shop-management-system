@@ -9,6 +9,7 @@ use App\Services\SalesService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Models\Payment;
 
 class SalesController extends Controller
 {
