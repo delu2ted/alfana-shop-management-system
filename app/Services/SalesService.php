@@ -14,10 +14,11 @@ use Illuminate\Validation\ValidationException;
 
 class SalesService
 {
-    public function __construct(
-    private StockAllocationService $stockAllocationService
-) {
-}
+public function __construct(
+    private StockAllocationService $stockAllocationService,
+    private CustomerLedgerService $customerLedgerService,
+    private PaymentService $paymentService
+) {}
 
 public function createSale(array $data): Sale
 {
