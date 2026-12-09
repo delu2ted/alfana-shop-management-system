@@ -3581,3 +3581,79 @@
         flex-direction: column;
     }
 }
+
+/* =====================================
+   SALES PAYMENT SECTION
+===================================== */
+
+.payment-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    align-items: end;
+    gap: 15px;
+    padding: 18px;
+    margin-bottom: 15px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #FFFCFD;
+}
+
+.payment-row .form-group {
+    margin-bottom: 0;
+}
+
+.payment-row label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--burgundy-dark);
+}
+
+.payment-row input,
+.payment-row select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.remove-payment-row {
+    padding: 11px 14px;
+    border: none;
+    border-radius: 6px;
+    background: #FCE8EC;
+    color: #A51D3D;
+    cursor: pointer;
+}
+
+.payment-summary {
+    max-width: 450px;
+    margin: 25px 0 0 auto;
+}
+
+.payment-summary > div {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.sales-payment-note {
+    display: block;
+    margin-top: 15px;
+    color: var(--text-muted);
+}
+
+@media (max-width: 850px) {
+    .payment-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 550px) {
+    .payment-row {
+        grid-template-columns: 1fr;
+    }
+}
+
