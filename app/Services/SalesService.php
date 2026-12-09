@@ -155,7 +155,7 @@ public function createSale(array $data): Sale
             'items.product',
             'items.productUnit',
             'items.batchAllocations',
-            'payments',
+            'payments.allocations',
             'paymentAllocations.payment',
         ]);
     });
