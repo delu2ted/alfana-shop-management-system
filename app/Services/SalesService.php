@@ -117,6 +117,23 @@ public function createSale(array $data): Sale
             (float) ($data['prepaid_amount'] ?? 0)
         );
 
+        // Process prepaid funds and new payments.
+        $paymentSummary = $this->paymentService->processSaleCheckout(
+            $sale,
+            [
+                'prepaid_amount' => $data['prepaid_amount'] ?? 0,
+                'payments' => $data['payments'] ?? [],
+            ]
+        );
+
+        // Record the customer's sale debit.
+        if ($customer !== null) {
+            $this->customerLedgerService->recordSaleDebit(
+                $customer,
+                $sale
+            );
+        }
+
         // Record activity.
         ActivityLogger::log(
             'sale_created',
