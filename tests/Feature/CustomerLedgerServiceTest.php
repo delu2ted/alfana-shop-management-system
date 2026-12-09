@@ -294,25 +294,25 @@ class CustomerLedgerServiceTest extends TestCase
     }
 
     public function test_duplicate_sale_debit_is_rejected(): void
-{
-    DB::transaction(function () {
-        $this->ledgerService->recordSaleDebit(
-            $this->customer,
-            $this->sale
-        );
-    });
+    {
+        DB::transaction(function () {
+            $this->ledgerService->recordSaleDebit(
+                $this->customer,
+                $this->sale
+            );
+        });
 
-    $this->expectException(ValidationException::class);
+        $this->expectException(ValidationException::class);
 
-    DB::transaction(function () {
-        $this->ledgerService->recordSaleDebit(
-            $this->customer,
-            $this->sale
-        );
-    });
-}
+        DB::transaction(function () {
+            $this->ledgerService->recordSaleDebit(
+                $this->customer,
+                $this->sale
+            );
+        });
+    }
 
-public function test_duplicate_payment_ledger_entry_is_rejected(): void
+    public function test_duplicate_payment_ledger_entry_is_rejected(): void
     {
         $payment = Payment::create([
             'customer_id' => $this->customer->id,
@@ -339,7 +339,7 @@ public function test_duplicate_payment_ledger_entry_is_rejected(): void
         });
     }
 
-public function test_available_credit_is_zero_when_customer_owes_money(): void
+    public function test_available_credit_is_zero_when_customer_owes_money(): void
     {
         DB::transaction(function () {
             $this->ledgerService->recordSaleDebit(
@@ -354,7 +354,7 @@ public function test_available_credit_is_zero_when_customer_owes_money(): void
         );
     }
 
-public function test_available_credit_returns_customer_prepaid_balance(): void
+    public function test_available_credit_returns_customer_prepaid_balance(): void
     {
         $payment = Payment::create([
             'customer_id' => $this->customer->id,
