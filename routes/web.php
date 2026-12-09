@@ -8,6 +8,7 @@ use App\Http\Controllers\PriceHistoryController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\SalesController;
 
 
 
