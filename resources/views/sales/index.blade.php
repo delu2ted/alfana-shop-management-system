@@ -26,17 +26,45 @@
         <div class="error-message">{{ session('error') }}</div>
     @endif
 
-    <div class="category-summary">
-        <div class="summary-card">
-            <span>Total Sales</span>
-            <strong>{{ number_format($totalSales) }}</strong>
-        </div>
+    <div class="sales-dashboard-summary">
 
-        <div class="summary-card">
-            <span>Total Sales Revenue</span>
-            <strong>RWF {{ number_format($totalRevenue, 0) }}</strong>
-        </div>
+    <div class="summary-card">
+        <span>Today's Sales</span>
+        <strong>{{ number_format($todaySales) }}</strong>
+        <small>Completed transactions today</small>
     </div>
+
+    <div class="summary-card">
+        <span>Today's Revenue</span>
+        <strong>RWF {{ number_format($todayRevenue, 0) }}</strong>
+        <small>Value of completed sales today</small>
+    </div>
+
+    <div class="summary-card">
+        <span>Payments Received Today</span>
+        <strong>RWF {{ number_format($paymentsReceivedToday, 0) }}</strong>
+        <small>Cash and MOMO receipts, including deposits</small>
+    </div>
+
+    <div class="summary-card">
+        <span>Outstanding Balances</span>
+        <strong>RWF {{ number_format($outstandingBalance, 0) }}</strong>
+        <small>Unpaid completed sales</small>
+    </div>
+
+    <div class="summary-card">
+        <span>Total Sales</span>
+        <strong>{{ number_format($totalSales) }}</strong>
+        <small>All completed transactions</small>
+    </div>
+
+    <div class="summary-card">
+        <span>Total Revenue</span>
+        <strong>RWF {{ number_format($totalRevenue, 0) }}</strong>
+        <small>All completed sales</small>
+    </div>
+
+</div>
 
     <div class="filter-card">
         <form method="GET" action="{{ route('sales.index') }}" class="filter-form">
