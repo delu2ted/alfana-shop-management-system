@@ -148,6 +148,33 @@ class SalesController extends Controller
                 'string',
                 'max:500',
             ],
+            'prepaid_amount' => [
+                'nullable',
+                'numeric',
+                'min:0',
+            ],
+
+            'payments' => [
+                'nullable',
+                'array',
+            ],
+
+            'payments.*.payment_method' => [
+                'required',
+                'in:cash,momo',
+            ],
+
+            'payments.*.amount' => [
+                'required',
+                'numeric',
+                'gt:0',
+            ],
+
+            'payments.*.reference' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
         ]);
 
         try {
