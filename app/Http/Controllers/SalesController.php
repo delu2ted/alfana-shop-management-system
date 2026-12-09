@@ -201,6 +201,8 @@ class SalesController extends Controller
             'items.product',
             'items.productUnit',
             'items.batchAllocations.stockBatch',
+            'payments',
+            'paymentAllocations.payment',
             'payments.allocations',
         ]);
 
