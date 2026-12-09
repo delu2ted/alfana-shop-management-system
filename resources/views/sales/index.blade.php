@@ -115,80 +115,81 @@
                 </thead>
 
                 <tbody>
-    @forelse($sales as $sale)
+                    @forelse($sales as $sale)
 
-        @php
-            $paidAmount = (float) ($sale->paid_amount ?? 0);
-            $totalAmount = (float) $sale->total_amount;
+                        @php
+                            $paidAmount = (float) ($sale->paid_amount ?? 0);
+                            $totalAmount = (float) $sale->total_amount;
 
-            $outstanding = max(0, $totalAmount - $paidAmount);
+                            $outstanding = max(0, $totalAmount - $paidAmount);
 
-            if ($outstanding <= 0.01) {
-                $paymentStatus = 'Paid';
-                $paymentClass = 'payment-paid';
-            } elseif ($paidAmount > 0) {
-                $paymentStatus = 'Partially Paid';
-                $paymentClass = 'payment-partial';
-            } else {
-                $paymentStatus = 'Unpaid';
-                $paymentClass = 'payment-unpaid';
-            }
-        @endphp
+                            if ($outstanding <= 0.01) {
+                                $paymentStatus = 'Paid';
+                                $paymentClass = 'payment-paid';
+                            } elseif ($paidAmount > 0) {
+                                $paymentStatus = 'Partially Paid';
+                                $paymentClass = 'payment-partial';
+                            } else {
+                                $paymentStatus = 'Unpaid';
+                                $paymentClass = 'payment-unpaid';
+                            }
+                        @endphp
 
-        <tr>
-            <td>{{ $sale->sale_number }}</td>
+                        <tr>
+                            <td>{{ $sale->sale_number }}</td>
 
-            <td>
-                {{ $sale->sold_at?->format('d M Y, H:i') }}
-            </td>
+                            <td>
+                                {{ $sale->sold_at?->format('d M Y, H:i') }}
+                            </td>
 
-            <td>
-                {{ $sale->customer?->name ?? 'Walk-in Customer' }}
-            </td>
+                            <td>
+                                {{ $sale->customer?->name ?? 'Walk-in Customer' }}
+                            </td>
 
-            <td>{{ $sale->items_count }}</td>
+                            <td>{{ $sale->items_count }}</td>
 
-            <td>
-                RWF {{ number_format($totalAmount, 0) }}
-            </td>
+                            <td>
+                                RWF {{ number_format($totalAmount, 0) }}
+                            </td>
 
-            <td>
-                RWF {{ number_format($paidAmount, 0) }}
-            </td>
+                            <td>
+                                RWF {{ number_format($paidAmount, 0) }}
+                            </td>
 
-            <td>
-                RWF {{ number_format($outstanding, 0) }}
-            </td>
+                            <td>
+                                RWF {{ number_format($outstanding, 0) }}
+                            </td>
 
-            <td>
-                <span class="payment-status {{ $paymentClass }}">
-                    {{ $paymentStatus }}
-                </span>
-            </td>
+                            <td>
+                                <span class="payment-status {{ $paymentClass }}">
+                                    {{ $paymentStatus }}
+                                </span>
+                            </td>
 
-            <td>
-                {{ $sale->creator?->name ?? 'N/A' }}
-            </td>
+                            <td>
+                                {{ $sale->creator?->name ?? 'N/A' }}
+                            </td>
 
-            <td>
-                <a
-                    href="{{ route('sales.show', $sale) }}"
-                    class="action-button">
-                    View
-                </a>
-            </td>
-        </tr>
+                            <td>
+                                <a
+                                    href="{{ route('sales.show', $sale) }}"
+                                    class="action-button">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
 
-    @empty
+                    @empty
 
-        <tr>
-            <td colspan="10" class="empty-table">
-                No sales records found.
-            </td>
-        </tr>
+                        <tr>
+                            <td colspan="10" class="empty-table">
+                                No sales records found.
+                            </td>
+                        </tr>
 
-    @endforelse
-</tbody>
+                    @endforelse
+                </tbody>
+                
             </table>
         </div>
 
