@@ -136,6 +136,8 @@
             </div>
         </div>
 
+        
+
         <div class="sales-checkout-actions">
             <a href="{{ route('sales.index') }}" class="reset-button">
                 Cancel
