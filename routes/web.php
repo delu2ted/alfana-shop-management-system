@@ -81,6 +81,13 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/sales/{sale}', [SalesController::class, 'show'])
         ->name('sales.show');
 
-    
+    // Customer Management
+    Route::resource('customers', CustomersController::class)
+        ->except(['destroy']);
+
+    Route::post(
+        '/customers/{customer}/deposits',
+        [CustomersController::class, 'storeDeposit']
+    )->name('customers.deposits.store');
 });
 
