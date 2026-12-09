@@ -716,7 +716,7 @@ addPaymentRow.addEventListener('click', function () {
 
     row.className = 'payment-row';
 
-    row.innerHTML = `
+    row.innerHTML = 
         <div class="form-group">
             <label>Payment Method</label>
             <select class="payment-method">
@@ -749,7 +749,7 @@ addPaymentRow.addEventListener('click', function () {
         <button type="button" class="remove-payment-row">
             Remove
         </button>
-    `;
+    ;
 
     paymentRows.appendChild(row);
 
