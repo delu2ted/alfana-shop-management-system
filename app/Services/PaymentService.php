@@ -12,37 +12,28 @@ use Illuminate\Validation\ValidationException;
 class PaymentService
 {
     public function __construct(
-        private CustomerLedgerService $ledgerService
+        private CustomerLedgerService $customerLedgerService
     ) {}
 
     /**
-     * Record money received as a customer deposit.
+     * Record a customer deposit.
      */
     public function recordDeposit(
         Customer $customer,
         array $data
     ): Payment {
         return DB::transaction(function () use ($customer, $data) {
+
             $customer = Customer::query()
                 ->whereKey($customer->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (!$customer->is_active) {
-                throw ValidationException::withMessages([
-                    'customer' => 'This customer is inactive.',
-                ]);
-            }
-
             $amount = $this->validateAmount($data['amount'] ?? null);
 
-            $method = $data['payment_method'] ?? null;
-
-            if (!in_array($method, ['cash', 'momo'], true)) {
-                throw ValidationException::withMessages([
-                    'payment_method' => 'Payment method must be cash or MOMO.',
-                ]);
-            }
+            $method = $this->validateMethod(
+                $data['payment_method'] ?? null
+            );
 
             $payment = Payment::create([
                 'sale_id' => null,
@@ -55,19 +46,9 @@ class PaymentService
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            $this->ledgerService->recordDeposit(
+            $this->customerLedgerService->recordDeposit(
                 $customer,
                 $payment
-            );
-
-            ActivityLogger::log(
-                'customer_deposit_recorded',
-                "Customer deposit recorded: {$amount} RWF",
-                $payment,
-                [
-                    'customer_id' => $customer->id,
-                    'payment_method' => $method,
-                ]
             );
 
             return $payment->load('customer');
@@ -75,25 +56,17 @@ class PaymentService
     }
 
     /**
-     * Process payments for a sale.
+     * Process all payments submitted for a sale.
      *
-     * Supports:
-     * - Cash payments
-     * - MOMO payments
-     * - Split payments
-     * - Partial payments
-     * - Customer prepaid balances
+     * Deposits are allocated first, followed by new payments.
+     * Any remaining amount becomes customer credit.
      */
-    public function processSalePayments(
+    public function processSaleCheckout(
         Sale $sale,
-        array $payments = [],
-        float $prepaidAmount = 0
+        array $data = []
     ): array {
-        return DB::transaction(function () use (
-            $sale,
-            $payments,
-            $prepaidAmount
-        ) {
+        return DB::transaction(function () use ($sale, $data) {
+
             $sale = Sale::query()
                 ->whereKey($sale->id)
                 ->lockForUpdate()
@@ -101,76 +74,74 @@ class PaymentService
 
             if ($sale->status !== 'completed') {
                 throw ValidationException::withMessages([
-                    'sale' => 'Payments can only be recorded for completed sales.',
+                    'payment' => 'Payments cannot be recorded for this sale.',
                 ]);
             }
 
-            $alreadyAllocated = (float) PaymentAllocation::query()
-                ->where('sale_id', $sale->id)
-                ->sum('amount');
+            $total = round((float) $sale->total_amount, 2);
 
-            $outstanding = round(
-                (float) $sale->total_amount - $alreadyAllocated,
+            $alreadyPaid = round(
+                (float) PaymentAllocation::where('sale_id', $sale->id)
+                    ->sum('amount'),
                 2
             );
 
-            if ($outstanding <= 0) {
+            $remaining = round($total - $alreadyPaid, 2);
+
+            if ($remaining < 0) {
                 throw ValidationException::withMessages([
-                    'sale' => 'This sale has already been fully paid.',
+                    'payment' => 'Existing allocations exceed the sale total.',
                 ]);
             }
 
             $prepaidAmount = $this->validateNonNegativeAmount(
-                $prepaidAmount,
+                $data['prepaid_amount'] ?? 0,
                 'prepaid_amount'
             );
 
-            $totalNewPayments = 0;
+            $payments = $data['payments'] ?? [];
 
-            foreach ($payments as $paymentData) {
-                $totalNewPayments += $this->validateAmount(
-                    $paymentData['amount'] ?? null
-                );
-            }
-
-            $totalToApply = round(
-                $prepaidAmount + $totalNewPayments,
-                2
-            );
-
-            if ($totalToApply > $outstanding) {
+            if (!is_array($payments)) {
                 throw ValidationException::withMessages([
-                    'payments' => 'The total payment exceeds the outstanding sale balance.',
+                    'payments' => 'Invalid payment information.',
                 ]);
             }
 
-            $createdPayments = [];
+            if ($sale->customer_id === null && $prepaidAmount > 0) {
+                throw ValidationException::withMessages([
+                    'prepaid_amount' => 'Prepaid balances require a registered customer.',
+                ]);
+            }
+
+            if ($prepaidAmount > $remaining) {
+                throw ValidationException::withMessages([
+                    'prepaid_amount' => 'Prepaid amount cannot exceed the outstanding sale amount.',
+                ]);
+            }
+
             $allocations = [];
 
             /*
-             * Apply the customer's existing prepaid balance.
+             * Apply customer prepaid balance.
              */
             if ($prepaidAmount > 0) {
-                if (!$sale->customer_id) {
-                    throw ValidationException::withMessages([
-                        'prepaid_amount' => 'Walk-in sales cannot use customer prepaid balances.',
-                    ]);
-                }
 
                 $customer = Customer::query()
                     ->whereKey($sale->customer_id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $availableCredit = $this->getAvailableCredit($customer, $sale);
+                $availableCredit = $this->getAvailableDepositCredit(
+                    $customer
+                );
 
                 if ($prepaidAmount > $availableCredit) {
                     throw ValidationException::withMessages([
-                        'prepaid_amount' => 'The customer does not have sufficient available prepaid credit.',
+                        'prepaid_amount' => 'The customer does not have sufficient available prepaid balance.',
                     ]);
                 }
 
-                $depositAllocations = $this->allocateCustomerDeposits(
+                $depositAllocations = $this->allocateDeposits(
                     $customer,
                     $sale,
                     $prepaidAmount
@@ -180,160 +151,150 @@ class PaymentService
                     $allocations,
                     $depositAllocations
                 );
+
+                $remaining = round(
+                    $remaining - $prepaidAmount,
+                    2
+                );
             }
 
             /*
-             * Record new cash/MOMO payments.
+             * Record new cash and MOMO payments.
              */
-            foreach ($payments as $paymentData) {
+            $newPaymentTotal = 0;
+
+            foreach ($payments as $index => $paymentData) {
+
+                if (!is_array($paymentData)) {
+                    throw ValidationException::withMessages([
+                        "payments.{$index}" => 'Invalid payment entry.',
+                    ]);
+                }
+
                 $amount = $this->validateAmount(
                     $paymentData['amount'] ?? null
                 );
 
-                $method = $paymentData['payment_method'] ?? null;
+                $method = $this->validateMethod(
+                    $paymentData['payment_method'] ?? null
+                );
 
-                if (!in_array($method, ['cash', 'momo'], true)) {
-                    throw ValidationException::withMessages([
-                        'payment_method' => 'Payment method must be cash or MOMO.',
-                    ]);
-                }
+                $newPaymentTotal = round(
+                    $newPaymentTotal + $amount,
+                    2
+                );
+            }
+
+            if ($newPaymentTotal > $remaining) {
+                throw ValidationException::withMessages([
+                    'payments' => 'Payments cannot exceed the outstanding sale amount.',
+                ]);
+            }
+
+            foreach ($payments as $paymentData) {
+
+                $amount = round(
+                    (float) $paymentData['amount'],
+                    2
+                );
 
                 $payment = Payment::create([
                     'sale_id' => $sale->id,
                     'customer_id' => $sale->customer_id,
                     'payment_type' => 'sale_payment',
-                    'payment_method' => $method,
+                    'payment_method' => $paymentData['payment_method'],
                     'amount' => $amount,
                     'paid_at' => $paymentData['paid_at'] ?? now(),
                     'reference' => $paymentData['reference'] ?? null,
                     'notes' => $paymentData['notes'] ?? null,
                 ]);
 
-                $allocation = PaymentAllocation::create([
+                PaymentAllocation::create([
                     'payment_id' => $payment->id,
                     'sale_id' => $sale->id,
                     'amount' => $amount,
                 ]);
 
-                if ($sale->customer_id) {
+                if ($sale->customer_id !== null) {
+
                     $customer = Customer::query()
                         ->whereKey($sale->customer_id)
                         ->lockForUpdate()
                         ->firstOrFail();
 
-                    $this->ledgerService->recordSalePayment(
+                    $this->customerLedgerService->recordSalePayment(
                         $customer,
                         $payment
                     );
                 }
 
-                $createdPayments[] = $payment;
-                $allocations[] = $allocation;
+                $allocations[] = $payment;
             }
 
-            ActivityLogger::log(
-                'sale_payment_processed',
-                "Payments processed for sale {$sale->sale_number}",
-                $sale,
-                [
-                    'prepaid_applied' => $prepaidAmount,
-                    'new_payments_received' => $totalNewPayments,
-                    'total_applied' => $totalToApply,
-                ]
+            $remaining = round(
+                $remaining - $newPaymentTotal,
+                2
             );
 
             return [
-                'payments' => $createdPayments,
-                'allocations' => $allocations,
+                'sale_id' => $sale->id,
+                'total_amount' => $total,
+                'previously_paid' => $alreadyPaid,
                 'prepaid_applied' => $prepaidAmount,
-                'new_payments_received' => $totalNewPayments,
+                'new_payments' => $newPaymentTotal,
                 'total_paid' => round(
-                    $alreadyAllocated + $totalToApply,
+                    $alreadyPaid + $prepaidAmount + $newPaymentTotal,
                     2
                 ),
-                'outstanding_balance' => round(
-                    $outstanding - $totalToApply,
-                    2
-                ),
+                'outstanding_balance' => max(0, $remaining),
+                'allocations' => $allocations,
             ];
         });
     }
 
     /**
-     * Calculate available customer prepaid credit.
-     *
-     * This is limited by both:
-     * - The customer's net ledger credit.
-     * - The remaining unallocated amount of actual deposits.
+     * Calculate available customer deposit funds.
      */
-    public function getAvailableCredit(
-    Customer $customer,
-    ?Sale $sale = null
+    public function getAvailableDepositCredit(
+        Customer $customer
     ): float {
-        $ledgerCredit = $this->ledgerService->getAvailableCredit($customer);
 
-        /*
-        * When checking credit for a sale, add back that sale's debit.
-        * This prevents the current sale from reducing the credit
-        * available to pay for itself.
-        */
-        if ($sale && $sale->customer_id === $customer->id) {
-            $ledgerCredit = round(
-                $ledgerCredit + (float) $sale->total_amount,
-                2
+        $ledgerCredit = $this->customerLedgerService
+            ->getAvailableCredit($customer);
+
+        $depositPayments = Payment::query()
+            ->where('customer_id', $customer->id)
+            ->where('payment_type', 'deposit')
+            ->get();
+
+        $unallocatedDeposits = 0;
+
+        foreach ($depositPayments as $payment) {
+
+            $allocated = (float) $payment->allocations()
+                ->sum('amount');
+
+            $unallocatedDeposits += max(
+                0,
+                (float) $payment->amount - $allocated
             );
         }
 
-        $deposits = Payment::query()
-            ->where('customer_id', $customer->id)
-            ->where('payment_type', 'deposit')
-            ->get(['id', 'amount']);
-
-        $depositIds = $deposits->pluck('id');
-
-        $allocated = PaymentAllocation::query()
-            ->whereIn('payment_id', $depositIds)
-            ->sum('amount');
-
-        $depositTotal = (float) $deposits->sum('amount');
-
-        $unallocatedDeposits = max(
-            0,
-            round($depositTotal - (float) $allocated, 2)
-        );
-
-        return min(
-            max(0, $ledgerCredit),
-            $unallocatedDeposits
-        );
-    }
-
-    /**
-     * Calculate outstanding balance for a sale.
-     */
-    public function getOutstandingBalance(Sale $sale): float
-    {
-        $allocated = PaymentAllocation::query()
-            ->where('sale_id', $sale->id)
-            ->sum('amount');
-
-        return max(
-            0,
-            round(
-                (float) $sale->total_amount - (float) $allocated,
-                2
-            )
+        return round(
+            min($ledgerCredit, $unallocatedDeposits),
+            2
         );
     }
 
     /**
      * Allocate existing customer deposits to a sale.
      */
-    private function allocateCustomerDeposits(
+    private function allocateDeposits(
         Customer $customer,
         Sale $sale,
         float $amount
     ): array {
+
         $remaining = $amount;
         $allocations = [];
 
@@ -346,16 +307,16 @@ class PaymentService
             ->get();
 
         foreach ($deposits as $deposit) {
+
             if ($remaining <= 0) {
                 break;
             }
 
-            $alreadyAllocated = (float) PaymentAllocation::query()
-                ->where('payment_id', $deposit->id)
+            $allocated = (float) $deposit->allocations()
                 ->sum('amount');
 
             $available = round(
-                (float) $deposit->amount - $alreadyAllocated,
+                (float) $deposit->amount - $allocated,
                 2
             );
 
@@ -363,15 +324,21 @@ class PaymentService
                 continue;
             }
 
-            $allocationAmount = min($remaining, $available);
+            $allocationAmount = round(
+                min($available, $remaining),
+                2
+            );
 
-            $allocation = PaymentAllocation::create([
+            PaymentAllocation::create([
                 'payment_id' => $deposit->id,
                 'sale_id' => $sale->id,
                 'amount' => $allocationAmount,
             ]);
 
-            $allocations[] = $allocation;
+            $allocations[] = [
+                'payment_id' => $deposit->id,
+                'amount' => $allocationAmount,
+            ];
 
             $remaining = round(
                 $remaining - $allocationAmount,
@@ -381,42 +348,54 @@ class PaymentService
 
         if ($remaining > 0) {
             throw ValidationException::withMessages([
-                'prepaid_amount' => 'There are insufficient unallocated deposits.',
+                'prepaid_amount' => 'Unable to allocate the requested prepaid amount.',
             ]);
         }
 
         return $allocations;
     }
 
-    private function validateAmount(mixed $amount): float
+    private function validateAmount(mixed $value): float
     {
         if (
-            !is_numeric($amount) ||
-            !is_finite((float) $amount) ||
-            (float) $amount <= 0
+            !is_numeric($value) ||
+            !is_finite((float) $value) ||
+            (float) $value <= 0
         ) {
             throw ValidationException::withMessages([
-                'amount' => 'Payment amount must be a positive number.',
+                'amount' => 'Payment amount must be greater than zero.',
             ]);
         }
 
-        return round((float) $amount, 2);
+        return round((float) $value, 2);
     }
 
     private function validateNonNegativeAmount(
-        mixed $amount,
+        mixed $value,
         string $field
     ): float {
+
         if (
-            !is_numeric($amount) ||
-            !is_finite((float) $amount) ||
-            (float) $amount < 0
+            !is_numeric($value) ||
+            !is_finite((float) $value) ||
+            (float) $value < 0
         ) {
             throw ValidationException::withMessages([
                 $field => 'Amount must be zero or greater.',
             ]);
         }
 
-        return round((float) $amount, 2);
+        return round((float) $value, 2);
+    }
+
+    private function validateMethod(mixed $method): string
+    {
+        if (!in_array($method, ['cash', 'momo'], true)) {
+            throw ValidationException::withMessages([
+                'payment_method' => 'Select cash or MOMO as the payment method.',
+            ]);
+        }
+
+        return $method;
     }
 }
