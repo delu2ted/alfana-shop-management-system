@@ -35,12 +35,6 @@ public function createSale(array $data): Sale
                 ]);
             }
 
-            if (!$customer->is_active) {
-                throw ValidationException::withMessages([
-                    'customer' => 'This customer is inactive.',
-                ]);
-            }
-
             $customer = Customer::query()
                 ->whereKey($customerId)
                 ->lockForUpdate()
@@ -51,6 +45,7 @@ public function createSale(array $data): Sale
                     'customer_id' => 'The selected customer is unavailable.',
                 ]);
             }
+        }
 
         // Prepare and validate sale items.
         $items = $this->prepareItems($data['items'] ?? []);
