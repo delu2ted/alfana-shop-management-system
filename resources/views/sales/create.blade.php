@@ -611,6 +611,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 ['price_adjustment_reason', item.price_adjustment_reason]
             ];
 
+        
+
             fields.forEach(([name, value]) => {
                 const input = document.createElement('input');
                 input.type = 'hidden';
