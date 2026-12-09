@@ -46,12 +46,11 @@ public function createSale(array $data): Sale
                 ->lockForUpdate()
                 ->first();
 
-            if (!$customer->is_active) {
+            if (!$customer || !$customer->is_active) {
                 throw ValidationException::withMessages([
-                    'customer' => 'This customer is inactive.',
+                    'customer_id' => 'The selected customer is unavailable.',
                 ]);
             }
-        }
 
         // Prepare and validate sale items.
         $items = $this->prepareItems($data['items'] ?? []);
