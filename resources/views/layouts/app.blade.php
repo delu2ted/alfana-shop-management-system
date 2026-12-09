@@ -31,7 +31,7 @@
             </a>
 
             <a href="{{ route('sales.index') }}" class="menu-link">
-                <span>▣</span> Sales
+                Sales
             </a>
 
             <a href="{{ route('products.index') }}"
