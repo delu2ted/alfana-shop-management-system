@@ -105,8 +105,10 @@
                         <th>Date</th>
                         <th>Customer</th>
                         <th>Items</th>
-                        <th>Total Amount</th>
-                        <th>Status</th>
+                        <th>Total</th>
+                        <th>Paid</th>
+                        <th>Outstanding</th>
+                        <th>Payment Status</th>
                         <th>Recorded By</th>
                         <th>Action</th>
                     </tr>
