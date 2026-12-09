@@ -136,7 +136,116 @@
             </div>
         </div>
 
-        
+        <div class="form-card">
+
+            <h3>Payment Information</h3>
+
+            <p>
+                Record the actual amount received from the customer.
+                You can split payments between cash and MOMO.
+            </p>
+
+            <div id="paymentRows">
+
+                <div class="payment-row">
+
+                    <div class="form-group">
+                        <label>Payment Method</label>
+
+                        <select class="payment-method">
+                            <option value="cash">Cash</option>
+                            <option value="momo">Mobile Money (MOMO)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Amount (RWF)</label>
+
+                        <input
+                            type="number"
+                            class="payment-amount"
+                            min="0.01"
+                            step="0.01"
+                            placeholder="Enter amount"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label>Reference</label>
+
+                        <input
+                            type="text"
+                            class="payment-reference"
+                            maxlength="255"
+                            placeholder="Optional transaction reference"
+                        >
+                    </div>
+
+                    <button
+                        type="button"
+                        class="remove-payment-row"
+                    >
+                        Remove
+                    </button>
+
+                </div>
+
+            </div>
+
+            <button type="button" id="addPaymentRow" class="secondary-button">
+                + Add Another Payment
+            </button>
+
+            <div class="form-group" style="margin-top:25px;">
+
+                <label for="prepaid_amount">
+                    Apply Customer Prepaid Balance (RWF)
+                </label>
+
+                <input
+                    type="number"
+                    name="prepaid_amount"
+                    id="prepaid_amount"
+                    min="0"
+                    step="0.01"
+                    value="0"
+                >
+
+                <small>
+                    Available prepaid balance will be checked when the sale is submitted.
+                </small>
+
+            </div>
+
+            <div class="payment-summary">
+
+                <div>
+                    <span>Sale Total</span>
+                    <strong id="paymentSaleTotal">RWF 0</strong>
+                </div>
+
+                <div>
+                    <span>New Payments</span>
+                    <strong id="newPaymentsTotal">RWF 0</strong>
+                </div>
+
+                <div>
+                    <span>Prepaid Applied</span>
+                    <strong id="prepaidAppliedDisplay">RWF 0</strong>
+                </div>
+
+                <div class="grand-total">
+                    <span>Remaining Balance</span>
+                    <strong id="remainingPaymentBalance">RWF 0</strong>
+                </div>
+
+            </div>
+
+            <small class="sales-payment-note">
+                Any unpaid balance will remain outstanding on a registered customer's account.
+            </small>
+
+        </div>
 
         <div class="sales-checkout-actions">
             <a href="{{ route('sales.index') }}" class="reset-button">
