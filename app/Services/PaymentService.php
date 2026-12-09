@@ -269,44 +269,44 @@ class PaymentService
     public function getAvailableCredit(
     Customer $customer,
     ?Sale $sale = null
-): float {
-    $ledgerCredit = $this->ledgerService->getAvailableCredit($customer);
+    ): float {
+        $ledgerCredit = $this->ledgerService->getAvailableCredit($customer);
 
-    /*
-     * When checking credit for a sale, add back that sale's debit.
-     * This prevents the current sale from reducing the credit
-     * available to pay for itself.
-     */
-    if ($sale && $sale->customer_id === $customer->id) {
-        $ledgerCredit = round(
-            $ledgerCredit + (float) $sale->total_amount,
-            2
+        /*
+        * When checking credit for a sale, add back that sale's debit.
+        * This prevents the current sale from reducing the credit
+        * available to pay for itself.
+        */
+        if ($sale && $sale->customer_id === $customer->id) {
+            $ledgerCredit = round(
+                $ledgerCredit + (float) $sale->total_amount,
+                2
+            );
+        }
+
+        $deposits = Payment::query()
+            ->where('customer_id', $customer->id)
+            ->where('payment_type', 'deposit')
+            ->get(['id', 'amount']);
+
+        $depositIds = $deposits->pluck('id');
+
+        $allocated = PaymentAllocation::query()
+            ->whereIn('payment_id', $depositIds)
+            ->sum('amount');
+
+        $depositTotal = (float) $deposits->sum('amount');
+
+        $unallocatedDeposits = max(
+            0,
+            round($depositTotal - (float) $allocated, 2)
+        );
+
+        return min(
+            max(0, $ledgerCredit),
+            $unallocatedDeposits
         );
     }
-
-    $deposits = Payment::query()
-        ->where('customer_id', $customer->id)
-        ->where('payment_type', 'deposit')
-        ->get(['id', 'amount']);
-
-    $depositIds = $deposits->pluck('id');
-
-    $allocated = PaymentAllocation::query()
-        ->whereIn('payment_id', $depositIds)
-        ->sum('amount');
-
-    $depositTotal = (float) $deposits->sum('amount');
-
-    $unallocatedDeposits = max(
-        0,
-        round($depositTotal - (float) $allocated, 2)
-    );
-
-    return min(
-        max(0, $ledgerCredit),
-        $unallocatedDeposits
-    );
-}
 
     /**
      * Calculate outstanding balance for a sale.
