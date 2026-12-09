@@ -30,8 +30,8 @@
                 Dashboard
             </a>
 
-            <a href="#" class="menu-link">
-                Sales
+            <a href="{{ route('sales.index') }}" class="menu-link">
+                <span>▣</span> Sales
             </a>
 
             <a href="{{ route('products.index') }}"
