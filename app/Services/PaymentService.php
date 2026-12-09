@@ -82,191 +82,25 @@ class PaymentService
         Sale $sale,
         array $data = []
     ): array {
-        return DB::transaction(function () use ($sale, $data) {
+        return [
+    'sale_id' => $sale->id,
+    'total_amount' => $total,
 
-            $sale = Sale::query()
-                ->whereKey($sale->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+    'previously_paid' => $alreadyPaid,
+    'prepaid_applied' => $prepaidAmount,
 
-            if ($sale->status !== 'completed') {
-                throw ValidationException::withMessages([
-                    'payment' => 'Payments cannot be recorded for this sale.',
-                ]);
-            }
+    'new_payments' => $newPaymentTotal,
+    'new_payments_received' => $newPaymentTotal,
 
-            $total = round((float) $sale->total_amount, 2);
+    'total_paid' => round(
+        $alreadyPaid + $prepaidAmount + $newPaymentTotal,
+        2
+    ),
 
-            $alreadyPaid = round(
-                (float) PaymentAllocation::where('sale_id', $sale->id)
-                    ->sum('amount'),
-                2
-            );
+    'outstanding_balance' => max(0, $remaining),
 
-            $remaining = round($total - $alreadyPaid, 2);
-
-            if ($remaining < 0) {
-                throw ValidationException::withMessages([
-                    'payment' => 'Existing allocations exceed the sale total.',
-                ]);
-            }
-
-            $prepaidAmount = $this->validateNonNegativeAmount(
-                $data['prepaid_amount'] ?? 0,
-                'prepaid_amount'
-            );
-
-            $payments = $data['payments'] ?? [];
-
-            if (!is_array($payments)) {
-                throw ValidationException::withMessages([
-                    'payments' => 'Invalid payment information.',
-                ]);
-            }
-
-            if ($sale->customer_id === null && $prepaidAmount > 0) {
-                throw ValidationException::withMessages([
-                    'prepaid_amount' => 'Prepaid balances require a registered customer.',
-                ]);
-            }
-
-            if ($prepaidAmount > $remaining) {
-                throw ValidationException::withMessages([
-                    'prepaid_amount' => 'Prepaid amount cannot exceed the outstanding sale amount.',
-                ]);
-            }
-
-            $allocations = [];
-
-            /*
-             * Apply customer prepaid balance.
-             */
-            if ($prepaidAmount > 0) {
-
-                $customer = Customer::query()
-                    ->whereKey($sale->customer_id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                $availableCredit = $this->getAvailableDepositCredit(
-                    $customer
-                );
-
-                if ($prepaidAmount > $availableCredit) {
-                    throw ValidationException::withMessages([
-                        'prepaid_amount' => 'The customer does not have sufficient available prepaid balance.',
-                    ]);
-                }
-
-                $depositAllocations = $this->allocateDeposits(
-                    $customer,
-                    $sale,
-                    $prepaidAmount
-                );
-
-                $allocations = array_merge(
-                    $allocations,
-                    $depositAllocations
-                );
-
-                $remaining = round(
-                    $remaining - $prepaidAmount,
-                    2
-                );
-            }
-
-            /*
-             * Record new cash and MOMO payments.
-             */
-            $newPaymentTotal = 0;
-
-            foreach ($payments as $index => $paymentData) {
-
-                if (!is_array($paymentData)) {
-                    throw ValidationException::withMessages([
-                        "payments.{$index}" => 'Invalid payment entry.',
-                    ]);
-                }
-
-                $amount = $this->validateAmount(
-                    $paymentData['amount'] ?? null
-                );
-
-                $method = $this->validateMethod(
-                    $paymentData['payment_method'] ?? null
-                );
-
-                $newPaymentTotal = round(
-                    $newPaymentTotal + $amount,
-                    2
-                );
-            }
-
-            if ($newPaymentTotal > $remaining) {
-                throw ValidationException::withMessages([
-                    'payments' => 'Payments cannot exceed the outstanding sale amount.',
-                ]);
-            }
-
-            foreach ($payments as $paymentData) {
-
-                $amount = round(
-                    (float) $paymentData['amount'],
-                    2
-                );
-
-                $payment = Payment::create([
-                    'sale_id' => $sale->id,
-                    'customer_id' => $sale->customer_id,
-                    'payment_type' => 'sale_payment',
-                    'payment_method' => $paymentData['payment_method'],
-                    'amount' => $amount,
-                    'paid_at' => $paymentData['paid_at'] ?? now(),
-                    'reference' => $paymentData['reference'] ?? null,
-                    'notes' => $paymentData['notes'] ?? null,
-                ]);
-
-                PaymentAllocation::create([
-                    'payment_id' => $payment->id,
-                    'sale_id' => $sale->id,
-                    'amount' => $amount,
-                ]);
-
-                if ($sale->customer_id !== null) {
-
-                    $customer = Customer::query()
-                        ->whereKey($sale->customer_id)
-                        ->lockForUpdate()
-                        ->firstOrFail();
-
-                    $this->customerLedgerService->recordSalePayment(
-                        $customer,
-                        $payment
-                    );
-                }
-
-                $allocations[] = $payment;
-            }
-
-            $remaining = round(
-                $remaining - $newPaymentTotal,
-                2
-            );
-
-            return [
-                'sale_id' => $sale->id,
-                'total_amount' => $total,
-                'previously_paid' => $alreadyPaid,
-                'prepaid_applied' => $prepaidAmount,
-                'new_payments' => $newPaymentTotal,
-                'total_paid' => round(
-                    $alreadyPaid + $prepaidAmount + $newPaymentTotal,
-                    2
-                ),
-                'outstanding_balance' => max(0, $remaining),
-                'allocations' => $allocations,
-            ];
-        });
+    'allocations' => $allocations,
+];
     }
 
     /**
