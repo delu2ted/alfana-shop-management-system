@@ -56,6 +56,23 @@ class PaymentService
     }
 
     /**
+     * Process payments for a sale.
+     *
+     * This method provides the interface used by SalesService
+     * and PaymentServiceTest.
+     */
+    public function processSalePayments(
+        Sale $sale,
+        array $payments = [],
+        float $prepaidAmount = 0
+    ): array {
+        return $this->processSaleCheckout($sale, [
+            'payments' => $payments,
+            'prepaid_amount' => $prepaidAmount,
+        ]);
+    }
+
+    /**
      * Process all payments submitted for a sale.
      *
      * Deposits are allocated first, followed by new payments.
