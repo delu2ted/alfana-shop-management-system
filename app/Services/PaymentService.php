@@ -276,6 +276,20 @@ class PaymentService
     }
 
     /**
+     * Calculate the outstanding balance for a sale.
+     */
+    public function getOutstandingBalance(Sale $sale): float
+    {
+        $total = (float) $sale->total_amount;
+
+        $paid = (float) PaymentAllocation::query()
+            ->where('sale_id', $sale->id)
+            ->sum('amount');
+
+        return max(0, round($total - $paid, 2));
+    }
+
+    /**
      * Calculate available customer deposit funds.
      */
     public function getAvailableDepositCredit(
