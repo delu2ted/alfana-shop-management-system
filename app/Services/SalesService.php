@@ -16,8 +16,8 @@ class SalesService
 {
 public function __construct(
     private StockAllocationService $stockAllocationService,
-    private CustomerLedgerService $customerLedgerService,
-    private PaymentService $paymentService
+    private PaymentService $paymentService,
+    private CustomerLedgerService $customerLedgerService
 ) {}
 
 public function createSale(array $data): Sale
