@@ -48,7 +48,7 @@ public function createSale(array $data): Sale
 
             if (!$customer->is_active) {
                 throw ValidationException::withMessages([
-                    'customer_id' => 'The selected customer is unavailable.',
+                    'customer' => 'This customer is inactive.',
                 ]);
             }
         }
