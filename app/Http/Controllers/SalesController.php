@@ -254,18 +254,42 @@ class SalesController extends Controller
      * Display an individual sale.
      */
     public function show(Sale $sale)
-    {
-        $sale->load([
-            'customer',
-            'creator',
-            'items.product',
-            'items.productUnit',
-            'items.batchAllocations.stockBatch',
-            'payments',
-            'paymentAllocations.payment',
-            'payments.allocations',
-        ]);
+{
+    $sale->load([
+        'customer',
+        'creator',
+        'items.product',
+        'items.productUnit',
+        'items.batchAllocations.stockBatch',
+        'payments',
+        'paymentAllocations.payment',
+    ]);
 
-        return view('sales.show', compact('sale'));
-    }
+    $totalPaid = $sale->paymentAllocations->sum('amount');
+
+    $prepaidApplied = $sale->paymentAllocations
+        ->filter(fn ($allocation) =>
+            $allocation->payment?->payment_type === 'deposit'
+        )
+        ->sum('amount');
+
+    $newPaymentsReceived = $sale->paymentAllocations
+        ->filter(fn ($allocation) =>
+            $allocation->payment?->payment_type === 'sale_payment'
+        )
+        ->sum('amount');
+
+    $outstandingBalance = max(
+        0,
+        (float) $sale->total_amount - (float) $totalPaid
+    );
+
+    return view('sales.show', compact(
+        'sale',
+        'totalPaid',
+        'prepaidApplied',
+        'newPaymentsReceived',
+        'outstandingBalance'
+    ));
+}
 }
