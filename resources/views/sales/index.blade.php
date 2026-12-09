@@ -1,0 +1,140 @@
+@extends('layouts.app')
+
+@section('title', 'Sales | Alfana')
+@section('page_title', 'Sales')
+@section('page_subtitle', 'Track and manage shop sales.')
+
+@section('content')
+<div class="page-container">
+
+    <div class="page-heading">
+        <div>
+            <h1>Sales</h1>
+            <p>View sales transactions and recorded revenue.</p>
+        </div>
+
+        <a href="{{ route('sales.create') }}" class="primary-button">
+            + New Sale
+        </a>
+    </div>
+
+    @if(session('success'))
+        <div class="success-message">{{ session('success') }}</div>
+    @endif
+
+    @if(session('error'))
+        <div class="error-message">{{ session('error') }}</div>
+    @endif
+
+    <div class="category-summary">
+        <div class="summary-card">
+            <span>Total Sales</span>
+            <strong>{{ number_format($totalSales) }}</strong>
+        </div>
+
+        <div class="summary-card">
+            <span>Total Sales Revenue</span>
+            <strong>RWF {{ number_format($totalRevenue, 0) }}</strong>
+        </div>
+    </div>
+
+    <div class="filter-card">
+        <form method="GET" action="{{ route('sales.index') }}" class="filter-form">
+
+            <input
+                type="text"
+                name="search"
+                placeholder="Search sale number or customer..."
+                value="{{ request('search') }}"
+            >
+
+            <input
+                type="date"
+                name="date_from"
+                value="{{ request('date_from') }}"
+            >
+
+            <input
+                type="date"
+                name="date_to"
+                value="{{ request('date_to') }}"
+            >
+
+            <button type="submit" class="primary-button">Filter</button>
+
+            <a href="{{ route('sales.index') }}" class="reset-button">
+                Reset
+            </a>
+        </form>
+    </div>
+
+    <div class="table-card">
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Sale Number</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Items</th>
+                        <th>Total Amount</th>
+                        <th>Status</th>
+                        <th>Recorded By</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @forelse($sales as $sale)
+                        <tr>
+                            <td>{{ $sale->sale_number }}</td>
+
+                            <td>
+                                {{ $sale->sold_at?->format('d M Y, H:i') }}
+                            </td>
+
+                            <td>
+                                {{ $sale->customer?->name ?? 'Walk-in Customer' }}
+                            </td>
+
+                            <td>{{ $sale->items_count }}</td>
+
+                            <td>
+                                RWF {{ number_format($sale->total_amount, 0) }}
+                            </td>
+
+                            <td>
+                                <span class="status-badge">
+                                    {{ ucfirst($sale->status) }}
+                                </span>
+                            </td>
+
+                            <td>{{ $sale->creator?->name ?? 'N/A' }}</td>
+
+                            <td>
+                                <a
+                                    href="{{ route('sales.show', $sale) }}"
+                                    class="action-button"
+                                >
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="empty-table">
+                                No sales records found.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <div class="activity-pagination">
+            {{ $sales->links() }}
+        </div>
+    </div>
+
+</div>
+@endsection
