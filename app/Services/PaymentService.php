@@ -162,7 +162,7 @@ class PaymentService
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $availableCredit = $this->getAvailableCredit($customer);
+                $availableCredit = $this->getAvailableCredit($customer, $sale);
 
                 if ($prepaidAmount > $availableCredit) {
                     throw ValidationException::withMessages([
