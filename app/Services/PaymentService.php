@@ -289,40 +289,36 @@ class PaymentService
         return max(0, round($total - $paid, 2));
     }
 
-    /**
-     * Calculate available customer deposit funds.
-     */
-    public function getAvailableDepositCredit(
-        Customer $customer
-    ): float {
+/**
+ * Calculate available customer deposit funds.
+ *
+ * Only unapplied deposits count as available prepaid funds.
+ * Outstanding sale debts do not reduce unapplied deposits.
+ */
+public function getAvailableDepositCredit(
+    Customer $customer
+): float {
+    $depositPayments = Payment::query()
+        ->where('customer_id', $customer->id)
+        ->where('payment_type', 'deposit')
+        ->orderBy('paid_at')
+        ->orderBy('id')
+        ->get();
 
-        $ledgerCredit = $this->customerLedgerService
-            ->getAvailableCredit($customer);
+    $availableCredit = 0;
 
-        $depositPayments = Payment::query()
-            ->where('customer_id', $customer->id)
-            ->where('payment_type', 'deposit')
-            ->get();
+    foreach ($depositPayments as $payment) {
+        $allocated = (float) $payment->allocations()
+            ->sum('amount');
 
-        $unallocatedDeposits = 0;
-
-        foreach ($depositPayments as $payment) {
-
-            $allocated = (float) $payment->allocations()
-                ->sum('amount');
-
-            $unallocatedDeposits += max(
-                0,
-                (float) $payment->amount - $allocated
-            );
-        }
-
-        return round(
-            min($ledgerCredit, $unallocatedDeposits),
-            2
+        $availableCredit += max(
+            0,
+            (float) $payment->amount - $allocated
         );
     }
 
+    return round($availableCredit, 2);
+}
     /**
      * Allocate existing customer deposits to a sale.
      */
