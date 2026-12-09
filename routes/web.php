@@ -60,10 +60,25 @@ Route::middleware(['auth'])->group(function () {
         ->name('inventory.index');
 
     Route::get('/inventory/batches', [InventoryController::class, 'batches'])
-    ->name('inventory.batches');
+        ->name('inventory.batches');
 
     Route::get('/inventory/batches/{batch}', [InventoryController::class, 'showBatch'])
-    ->name('inventory.batches.show');
+        ->name('inventory.batches.show');
+
+    Route::get('/sales', [SalesController::class, 'index'])
+        ->name('sales.index');
+
+    Route::get('/sales/create', [SalesController::class, 'create'])
+        ->name('sales.create');
+
+    Route::get('/sales/search-products', [SalesController::class, 'searchProducts'])
+        ->name('sales.search-products');
+
+    Route::post('/sales', [SalesController::class, 'store'])
+        ->name('sales.store');
+
+    Route::get('/sales/{sale}', [SalesController::class, 'show'])
+        ->name('sales.show');
 
     
 });
