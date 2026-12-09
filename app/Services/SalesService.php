@@ -34,6 +34,12 @@ public function createSale(array $data): Sale
                     'customer_id' => 'Please select a valid customer.',
                 ]);
             }
+            
+            if (!$customer->is_active) {
+                throw ValidationException::withMessages([
+                    'customer' => 'This customer is inactive.',
+                ]);
+            }
 
             $customer = Customer::query()
                 ->whereKey($customerId)
