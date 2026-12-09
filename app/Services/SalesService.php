@@ -110,6 +110,13 @@ public function createSale(array $data): Sale
             $this->stockAllocationService->allocate($saleItem);
         }
 
+        // Process initial payments and prepaid balance.
+        $paymentResult = $this->paymentService->processSalePayments(
+            $sale,
+            $data['payments'] ?? [],
+            (float) ($data['prepaid_amount'] ?? 0)
+        );
+        
         // Record activity.
         ActivityLogger::log(
             'sale_created',
