@@ -624,6 +624,154 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('submitSale').textContent = 'Processing...';
     });
 
+    // ========================================
+// PAYMENT ROWS
+// ========================================
+
+const paymentRows = document.getElementById('paymentRows');
+const addPaymentRow = document.getElementById('addPaymentRow');
+const prepaidInput = document.getElementById('prepaid_amount');
+
+function getSaleTotal() {
+    const subtotal = cart.reduce((sum, item) => {
+        return sum + item.quantity * item.unit_selling_price;
+    }, 0);
+
+    const discount = Math.max(
+        0,
+        Number(discountInput.value) || 0
+    );
+
+    return Math.max(0, subtotal - discount);
+}
+
+function getPaymentTotal() {
+    return Array.from(
+        paymentRows.querySelectorAll('.payment-amount')
+    ).reduce((sum, input) => {
+        return sum + Math.max(0, Number(input.value) || 0);
+    }, 0);
+}
+
+function updatePaymentSummary() {
+
+    const total = getSaleTotal();
+    const payments = getPaymentTotal();
+
+    const prepaid = Math.max(
+        0,
+        Number(prepaidInput.value) || 0
+    );
+
+    const remaining = Math.max(
+        0,
+        total - payments - prepaid
+    );
+
+    document.getElementById('paymentSaleTotal').textContent =
+        money(total);
+
+    document.getElementById('newPaymentsTotal').textContent =
+        money(payments);
+
+    document.getElementById('prepaidAppliedDisplay').textContent =
+        money(prepaid);
+
+    document.getElementById('remainingPaymentBalance').textContent =
+        money(remaining);
+}
+
+function bindPaymentEvents() {
+
+    paymentRows.querySelectorAll(
+        '.payment-amount, .payment-method, .payment-reference'
+    ).forEach(input => {
+
+        input.addEventListener('input', updatePaymentSummary);
+        input.addEventListener('change', updatePaymentSummary);
+
+    });
+
+    paymentRows.querySelectorAll('.remove-payment-row')
+        .forEach(button => {
+
+            button.onclick = function () {
+
+                if (paymentRows.children.length === 1) {
+                    alert('Keep at least one payment row.');
+                    return;
+                }
+
+                this.closest('.payment-row').remove();
+
+                bindPaymentEvents();
+                updatePaymentSummary();
+            };
+        });
+}
+
+addPaymentRow.addEventListener('click', function () {
+
+    const row = document.createElement('div');
+
+    row.className = 'payment-row';
+
+    row.innerHTML = `
+        <div class="form-group">
+            <label>Payment Method</label>
+            <select class="payment-method">
+                <option value="cash">Cash</option>
+                <option value="momo">Mobile Money (MOMO)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Amount (RWF)</label>
+            <input
+                type="number"
+                class="payment-amount"
+                min="0.01"
+                step="0.01"
+                placeholder="Enter amount"
+            >
+        </div>
+
+        <div class="form-group">
+            <label>Reference</label>
+            <input
+                type="text"
+                class="payment-reference"
+                maxlength="255"
+                placeholder="Optional reference"
+            >
+        </div>
+
+        <button type="button" class="remove-payment-row">
+            Remove
+        </button>
+    `;
+
+    paymentRows.appendChild(row);
+
+    bindPaymentEvents();
+    updatePaymentSummary();
+});
+
+prepaidInput.addEventListener('input', updatePaymentSummary);
+
+discountInput.addEventListener('input', updatePaymentSummary);
+
+// Refresh payment totals whenever cart changes.
+const originalRenderCart = renderCart;
+
+renderCart = function () {
+    originalRenderCart();
+    updatePaymentSummary();
+};
+
+bindPaymentEvents();
+updatePaymentSummary();
+
 });
 </script>
 @endsection
